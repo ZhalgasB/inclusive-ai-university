@@ -1,0 +1,10 @@
+{
+  "dataset_type": "archival_pilot",
+  "python_version": "3.12.6",
+  "data_sha256": "cf0270af5019dbd13e35e152e6c6a8d0124ea9ee8d1e1a471a2976406f592e6e",
+  "config_sha256": "c13dc3d6cb9634ef1249306cd5f7de9ca99b3eb0b575707daab3e37ecac0e2fd",
+  "script_sha256": "e9d160ccf35cdf08a469e81d04c9235bc9b6b0cc53c5f81a30861bf13a1a459e",
+  "wer_normalization": "Unicode words; casefold; punctuation discarded",
+  "annotation_provenance": "Codex assistant; provisional, unblinded, not independent human evaluation",
+  "baseline_provenance": "Published LJ Speech transcripts (reference ceiling) and OpenStax alt text; not newly measured human work"
+}

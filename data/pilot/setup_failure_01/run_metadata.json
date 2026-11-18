@@ -1,0 +1,56 @@
+{
+  "started_at_utc": "2026-11-18T16:53:12.336762+00:00",
+  "reference_lock_sha256": "6c05171756f5c5681b3a9d6091edf60c3de51b6f51d636b893c27891a9333dbc",
+  "runner_sha256": "839bcfdd6159cedb3c2d35399807ce0832e84e3cdb96a41ac2a60e32b0c1dc1c",
+  "config_sha256": "86fae2de1cbd03f259ac2ec42e35456554ffba86019d70a554e30cf5b1ecdc67",
+  "platform": "macOS-26.6-arm64-arm-64bit",
+  "machine": "arm64",
+  "python_version": "3.12.6",
+  "seed": 42,
+  "timing": "media decoding + preprocessing + full generation + text decoding; excludes model loading/download",
+  "warmup_generations": 0,
+  "models": {
+    "audio": {
+      "model_id": "Systran/faster-whisper-base.en",
+      "revision": "3d3d5dee26484f91867d81cb899cfcf72b96be6c",
+      "generation": {
+        "language": "en",
+        "task": "transcribe",
+        "beam_size": 5,
+        "temperature": 0,
+        "vad_filter": false,
+        "condition_on_previous_text": false
+      },
+      "runtime": {
+        "device": "cpu",
+        "compute_type": "int8",
+        "cpu_threads": 4
+      }
+    },
+    "image": {
+      "model_id": "Salesforce/blip-image-captioning-base",
+      "revision": "82a37760796d32b1411fe092ab5d4e227313294b",
+      "generation": {
+        "max_new_tokens": 80,
+        "num_beams": 5,
+        "do_sample": false
+      },
+      "runtime": {
+        "device": "cpu",
+        "dtype": "float32",
+        "torch_threads": 4,
+        "prompt": null
+      }
+    }
+  },
+  "versions": {
+    "faster-whisper": "1.2.1",
+    "ctranslate2": "4.9.0",
+    "transformers": "4.57.1",
+    "torch": "2.9.1",
+    "Pillow": "12.0.0",
+    "numpy": "2.5.5"
+  },
+  "model_load_seconds": {},
+  "weight_sha256": {}
+}

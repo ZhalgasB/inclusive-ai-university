@@ -1,0 +1,12 @@
+{
+  "recorded_at_utc": "2026-11-18T16:56:02.188507+00:00",
+  "initial_journal_sha256": "8d9e26e168e67ae58bf51cda4c973748ffd70d81ba9c37cfb994a6f4904f14ef",
+  "initial_attempts": 20,
+  "initial_audio_failures": 10,
+  "initial_image_failures": 0,
+  "error": "TypeError: open() got an unexpected keyword argument 'metadata_errors'",
+  "cause": "faster-whisper 1.2.1 decode_audio calls PyAV open(metadata_errors=...). The installed PyAV 19.0.2 does not accept that keyword.",
+  "repair": "Pin av==16.0.1; keep the same sources, frozen facts, models, weights and generation parameters.",
+  "repeat_policy": "Repeat the complete fixed set of 20 materials once after fixing the environment. Preserve and report the initial run and all failures separately; do not select outputs based on quality. The main comparison will describe the repaired environment. Also report failure counts across both runs.",
+  "initial_empty_setup_run": "setup_failure_01: missing vocabulary.txt, no per-material attempt started."
+}

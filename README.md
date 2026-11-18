@@ -22,7 +22,35 @@ For each task, evaluated separately:
 
 The independent variable is the preparation method: manual or AI without human correction. Both conditions use the same materials and reference facts. Reference annotations are established separately from the manual baseline, which may also contain errors.
 
-**Current implementation:** an offline scoring pipeline for saved outputs and human annotations. It does not call an AI service or automatically judge whether a fact is correct. The included eight records are entirely synthetic, including their preparation times. They demonstrate that the pipeline works and cannot support conclusions about the hypotheses.
+**Current status (18 November 2026):** a completed **real-media archival pilot** contains 10 real audio recordings and 10 real educational images, paired with published human texts and actual unedited local-model outputs. Frozen reference facts, raw responses, measured AI times and provisional assistant ratings are preserved. This is a preliminary archival comparison, not a newly conducted human study. The original eight synthetic records remain software test fixtures.
+
+The existing offline scorer computes Q, WER and guardrails. A separate runner now performs actual Whisper/BLIP inference. Fact judgments are explicitly labeled as provisional assistant annotations; the scorer does not automatically determine semantic correctness.
+
+## Real-media Pilot — Start Here
+
+[Full report and all 20 paired results](reports/real_media_pilot.md) · [source materials and licenses](data/pilot/README.md) · [frozen facts](data/pilot/reference_facts.json) · [summary table](results/pilot/summary.csv) · [all 40 texts](results/pilot/outputs.csv) · [per-fact evidence](results/pilot/fact_ratings.csv)
+
+| Task | Condition | n | Q, mean ± SD (%) | Pooled WER (%) | Median time (s) | Critical errors (%) | Failures (%) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Audio | Published transcript (reference ceiling) | 10 | 100.00 ± 0.00 | 0.00 | Not measured | 0.00 | 0.00 |
+| Audio | Whisper base.en | 10 | 94.17 ± 12.45 | 3.37 | 0.52 | 20.00 | 0.00 |
+| Image | Published textbook alt text | 10 | 70.00 ± 33.15 | N/A | Not measured | 0.00 | 0.00 |
+| Image | BLIP base | 10 | 3.33 ± 10.54 | N/A | 1.18 | 30.00 | 0.00 |
+
+**Interpretation:** the audio published-text baseline is the reference transcript itself, so Q=100% and WER=0 are a reference ceiling by construction. Published author times are not known. Ratings are provisional, unblinded assistant judgments, requiring independent human review before final research claims. The results apply to Whisper base.en and BLIP base under the saved settings, not to AI generally. No hypothesis decision or human/AI speed comparison is made.
+
+Recalculate the real-media pilot from saved outputs (no model/API required):
+
+```bash
+python src/build_pilot_dataset.py
+python src/benchmark.py --config configs/pilot.json
+```
+
+The builder verifies source and output hashes, reference-lock chronology, per-fact rating evidence and all 40 paired rows, then invokes the existing evaluator. Tables are written to `results/pilot/`. Optionally run `python src/plot_pilot.py` in the analysis environment to redraw the figure. [Exact inference settings and reproduction instructions](data/pilot/README.md).
+
+![Real-media paired quality scores](reports/figures/pilot_quality.png)
+
+The original synthetic timing benchmark below is preserved as a separate software experiment.
 
 ## Repository Structure
 
@@ -80,7 +108,7 @@ inclusive-ai-university/
 └── requirements.txt
 ```
 
-`results/` contains content-scoring outputs. `data/processed/` contains runtime analysis.
+`results/pilot/` contains real-media archival content scores; the root `results/*.csv` files retain the original synthetic demonstration. `data/processed/` contains the earlier runtime analysis. New source materials and provenance are under `data/pilot/`.
 The original eight annotations and their supplied preparation times are synthetic; JSONL execution durations are actual measurements of the offline evaluator.
 
 | Component | Responsibility |
@@ -149,7 +177,7 @@ Choose another unused filename on further runs; the load collector refuses to ov
 ## Evaluation Metrics
 
 
-Human annotators assign one score, `0` or `1`, to each reference fact. A score of `1` means that the output preserves that fact correctly.
+Annotators assign one score, `0` or `1`, to each reference fact. In the archival pilot these are explicitly provisional Codex-assistant judgments; the planned prospective study requires independent human raters. A score of `1` means that the output preserves that fact correctly.
 
 | Role | Metric | Definition |
 | --- | --- | --- |
@@ -227,7 +255,7 @@ The Notebook imports the same modules as the CLI. It identifies the raw log by S
 | Audio transcription | 10 short educational audio clips | Manual transcription without AI | Saved, unedited AI transcription | Q, WER, preparation time, critical errors and failures |
 | Image description | 10 educational images | Manual description without AI | Saved, unedited AI description | Q, preparation time, critical errors and failures |
 
-This plan corresponds to 20 unique materials and 40 outputs or failed attempts. Collection has not yet been reported in this repository. The implemented script produces descriptive metrics; it does not perform a statistical hypothesis test.
+This prospective plan corresponds to 20 unique materials and 40 outputs or failed attempts. The completed [archival pilot](reports/real_media_pilot.md) uses that material count with published human texts as the baseline. A new controlled study with timed human preparation and independent human ratings remains outstanding. The scorer produces descriptive metrics, not a statistical hypothesis test.
 
 For the real pilot, preserve the source materials, reference facts, human annotations, raw outputs, prompts, model identifier/version, collection date and measured preparation times. Use the same inputs and scoring rules for both conditions, define timing boundaries and critical-error criteria before collection, and retain failed attempts. Point `config.json` to the real dataset and change `dataset_type` to `research` only when actual study data are used.
 
@@ -239,7 +267,7 @@ From the repository root:
 docker run --rm -v "$(pwd):/app" inclusive-ai-university python -m unittest discover -s tests -v
 ```
 
-Expected result for the current version: **44 tests pass with `OK`**. Coverage includes annotation validation and scoring, timing boundaries, warm-up exclusion, execution failures, paired workload construction, CSV consistency, bootstrap repeatability, retained outliers and PDF/300-DPI PNG export.
+Expected result for the current version: **50 tests pass with `OK`**. Coverage includes annotation validation and scoring, timing boundaries, warm-up exclusion, execution failures, paired workload construction, CSV consistency, bootstrap repeatability, retained outliers and PDF/300-DPI PNG export.
 
 The scoring fixture is deterministic. `PYTHONHASHSEED=42` is set in Docker; the load order and analysis bootstrap use explicit seeds. Identical saved inputs reproduce numerical tables in the pinned environment. New benchmark runs will have different durations, IDs and timestamps; recreated PDFs may also have different file metadata.
 
@@ -270,4 +298,4 @@ Open the token-protected URL printed in the terminal. Open `notebooks/01_data_an
 
 ## License
 
-The project code and synthetic sample are distributed under the [MIT License](LICENSE). Third-party publications, source materials and model outputs remain subject to their applicable licenses and terms.
+The project code and synthetic sample are distributed under the [MIT License](LICENSE). Real audio, images and published descriptions retain their original rights: see [pilot source credits and licenses](data/pilot/README.md). The code license does not relicense third-party media or model outputs.

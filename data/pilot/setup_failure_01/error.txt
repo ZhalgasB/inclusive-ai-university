@@ -1,0 +1,3 @@
+Model initialization failed before any material was processed: RuntimeError: Cannot load the vocabulary from the model directory.
+Cause: the preparatory download omitted vocabulary.txt. No per-material inference attempts occurred; outputs.jsonl is empty.
+Remedy: download vocabulary.txt from the same pinned Systran model revision and start a new run.

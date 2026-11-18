@@ -1,0 +1,11 @@
+{
+  "dataset_type": "archival_pilot",
+  "data_path": "data/pilot/annotations.jsonl",
+  "output_dir": "results/pilot",
+  "annotation_provenance": "Codex assistant; provisional, unblinded, not independent human evaluation",
+  "baseline_provenance": "Published LJ Speech transcripts (reference ceiling) and OpenStax alt text; not newly measured human work",
+  "guardrails": {
+    "max_critical_error_rate_pct": 0,
+    "max_failure_rate_pct": 0
+  }
+}

@@ -1,0 +1,122 @@
+[
+  {
+    "item_id": "audio_01",
+    "track": "audio",
+    "material_path": "data/pilot/materials/audio/audio_01.wav",
+    "sha256": "0d95df8cd780f0ed4f71d74559d42b33cc98ae9e7b398e0eceb17428dfacb9ca"
+  },
+  {
+    "item_id": "audio_02",
+    "track": "audio",
+    "material_path": "data/pilot/materials/audio/audio_02.wav",
+    "sha256": "d003373f9c769b17995cfff2a99818e720a56f3376678b27fc6c9c27539c3f75"
+  },
+  {
+    "item_id": "audio_03",
+    "track": "audio",
+    "material_path": "data/pilot/materials/audio/audio_03.wav",
+    "sha256": "abbbebd6567c3ca7e996bc5bd8c1fd6f625fc727ca88154805289f3758fadb3b"
+  },
+  {
+    "item_id": "audio_04",
+    "track": "audio",
+    "material_path": "data/pilot/materials/audio/audio_04.wav",
+    "sha256": "1be59b82fa4f3557d82f13659afcdec119025aa87fd24096b4d91a59f2153d42"
+  },
+  {
+    "item_id": "audio_05",
+    "track": "audio",
+    "material_path": "data/pilot/materials/audio/audio_05.wav",
+    "sha256": "de3c70567eb9f67bc052678575af4025671243968e3c7ab5d8e8b67ef005a1f1"
+  },
+  {
+    "item_id": "audio_06",
+    "track": "audio",
+    "material_path": "data/pilot/materials/audio/audio_06.wav",
+    "sha256": "dfce369d968931f48215ed4c3fa40cb2a638bf2a7ef8cc0b775a207354c45e6a"
+  },
+  {
+    "item_id": "audio_07",
+    "track": "audio",
+    "material_path": "data/pilot/materials/audio/audio_07.wav",
+    "sha256": "ea857ecadc8f7eb934db9f5565936cc2d242cd21671668198d42182f9f979afb"
+  },
+  {
+    "item_id": "audio_08",
+    "track": "audio",
+    "material_path": "data/pilot/materials/audio/audio_08.wav",
+    "sha256": "bd89ea5592e286db5ec610ffdc8fa841f70d6ec3d335cb8534bbc4a2c11ec3cd"
+  },
+  {
+    "item_id": "audio_09",
+    "track": "audio",
+    "material_path": "data/pilot/materials/audio/audio_09.wav",
+    "sha256": "d84c6da71e13f36e72a91a87044efe7afab9754cfd7fd00c6a1d1d8591473b65"
+  },
+  {
+    "item_id": "audio_10",
+    "track": "audio",
+    "material_path": "data/pilot/materials/audio/audio_10.wav",
+    "sha256": "2669fd44bdbda6860955db80fa00515874627a4dbecbf9bb293a976462bd370b"
+  },
+  {
+    "item_id": "image_01",
+    "track": "image",
+    "material_path": "data/pilot/materials/image/image_01.jpg",
+    "sha256": "6bdf1f892ff8d142bf2c0d7f38c579806ff9f6887285585dcf05766ba43179cc"
+  },
+  {
+    "item_id": "image_02",
+    "track": "image",
+    "material_path": "data/pilot/materials/image/image_02.jpg",
+    "sha256": "c358e263fa3221778e413c4328ba57f3e3e807a2053dc5e7978296bea7b2d371"
+  },
+  {
+    "item_id": "image_03",
+    "track": "image",
+    "material_path": "data/pilot/materials/image/image_03.jpg",
+    "sha256": "85ef470a9da194e575280050371353e2086ad6b6890bf5abec73d09ef2e389db"
+  },
+  {
+    "item_id": "image_04",
+    "track": "image",
+    "material_path": "data/pilot/materials/image/image_04.jpg",
+    "sha256": "4c5f12e6110255f230c24123c7eded678e7c10ee90d28276ea13f8ed35699adf"
+  },
+  {
+    "item_id": "image_05",
+    "track": "image",
+    "material_path": "data/pilot/materials/image/image_05.jpg",
+    "sha256": "a229d66e68603a2cff1f4e2c8252347958689eb509fe745ba2de2f106a768d7c"
+  },
+  {
+    "item_id": "image_06",
+    "track": "image",
+    "material_path": "data/pilot/materials/image/image_06.jpg",
+    "sha256": "6424168403e853faf7cdfb403dd94508a649de172f23f087d1f18a2bb9198b61"
+  },
+  {
+    "item_id": "image_07",
+    "track": "image",
+    "material_path": "data/pilot/materials/image/image_07.jpg",
+    "sha256": "9041f9a3c43d232d687ad576df488837dea7200ee5239f4180938834af6cacb8"
+  },
+  {
+    "item_id": "image_08",
+    "track": "image",
+    "material_path": "data/pilot/materials/image/image_08.jpg",
+    "sha256": "91a153c687a37b4aaede2021c2ee9a9dc88fc04be198ba08be79f8e603ef2968"
+  },
+  {
+    "item_id": "image_09",
+    "track": "image",
+    "material_path": "data/pilot/materials/image/image_09.jpg",
+    "sha256": "bb21ae196eee18e87ea6660e1ae5cc7b3f7faaa49ee1c11403c7dccc30b81aaa"
+  },
+  {
+    "item_id": "image_10",
+    "track": "image",
+    "material_path": "data/pilot/materials/image/image_10.jpg",
+    "sha256": "99cbf91fc04808df56ebaf43235f9a021ff6eb473b91ee6d2be5a733b5c37efd"
+  }
+]

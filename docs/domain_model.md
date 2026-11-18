@@ -11,7 +11,7 @@ This document uses the mathematical-formalization option for AI projects in Task
 | --- | --- |
 | Educational material | An audio clip or image, identified by `track` and `item_id`. |
 | Preparation condition | `manual` or `ai`. Both conditions share the same material and reference facts. The manual output is a baseline, not the reference itself. |
-| Annotated output | Saved text, binary scores for reference facts, preparation time, status and critical-error flag. The current eight rows are synthetic fixtures. |
+| Annotated output | Saved text, binary scores for reference facts, preparation time, status and critical-error flag. The original eight rows are synthetic fixtures; the archival pilot adds 40 rows with published-text baseline provenance, measured AI time and explicitly missing author times. |
 | Offline evaluator | [`benchmark.py`](../src/benchmark.py) validates pairs and calculates quality, WER and content guardrails. |
 | Workload and timed call | [`collect_load.py`](../src/collect_load.py) constructs batches of 8, 40 and 80 records. [`collector.py`](../src/collector.py) times one complete `evaluate()` invocation and records its phase, status and duration. |
 | Analysis | [`process_data.py`](../src/process_data.py) excludes warm-up, retains measured failures and outliers, and exports statistics and bootstrap intervals. |
@@ -138,3 +138,19 @@ Time spent on execution errors is included. Bootstrap goodput intervals resample
 The planned research baseline is manual preparation without AI; the experimental condition is unedited AI output for the same source materials. References are prepared separately. The current synthetic annotations verify the scoring pipeline and cannot support a scientific conclusion about these methods.
 
 The completed runtime benchmark compares **input volumes for one evaluator implementation**. Its timings are measured, while its content is synthetic. Sizes 8, 40 and 80 are not competing algorithms or additional independent research materials. A real manual-versus-AI study and its hypothesis evaluation remain separate work.
+
+## Real-media archival extension (18 November 2026)
+
+The [archival pilot](../reports/real_media_pilot.md) retains the same Q/WER formulas
+and adds a distinct `archival_pilot` dataset type. Only published `manual` rows
+with a source URL and `time_provenance=not_recorded_in_source` may have null
+preparation time. Such values are excluded from timing medians; counts of timed
+and untimed successful outputs are explicit. Prospective `research` rows still
+require measured finite nonnegative times.
+
+The media manifest, locked facts, published outputs, model journal and provisional
+assistant fact ratings have separate provenance. Output hashes bind ratings to
+the exact text. `build_pilot_dataset.py` verifies those links before invoking
+`benchmark.py`. The audio published baseline is a reference ceiling; its scores
+cannot substitute for independent human performance. See the
+[fixed protocol](pilot_protocol.md) for the study limitations.

@@ -1,0 +1,7 @@
+phase,track,n_attempts,n_failures,failure_rate_pct
+initial_environment,audio,10,10,100.0
+initial_environment,image,10,0,0.0
+repaired_environment,audio,10,0,0.0
+repaired_environment,image,10,0,0.0
+combined_attempts_not_independent_materials,audio,20,10,50.0
+combined_attempts_not_independent_materials,image,20,0,0.0

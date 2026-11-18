@@ -1,0 +1,34 @@
+{
+  "audio": {
+    "model_id": "Systran/faster-whisper-base.en",
+    "revision": "3d3d5dee26484f91867d81cb899cfcf72b96be6c",
+    "generation": {
+      "language": "en",
+      "task": "transcribe",
+      "beam_size": 5,
+      "temperature": 0,
+      "vad_filter": false,
+      "condition_on_previous_text": false
+    },
+    "runtime": {
+      "device": "cpu",
+      "compute_type": "int8",
+      "cpu_threads": 4
+    }
+  },
+  "image": {
+    "model_id": "Salesforce/blip-image-captioning-base",
+    "revision": "82a37760796d32b1411fe092ab5d4e227313294b",
+    "generation": {
+      "max_new_tokens": 80,
+      "num_beams": 5,
+      "do_sample": false
+    },
+    "runtime": {
+      "device": "cpu",
+      "dtype": "float32",
+      "torch_threads": 4,
+      "prompt": null
+    }
+  }
+}

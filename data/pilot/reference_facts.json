@@ -1,0 +1,229 @@
+[
+  {
+    "item_id": "audio_01",
+    "track": "audio",
+    "reference_facts": [
+      "The passage discusses movable metal letters.",
+      "Their invention is placed in the middle of the fifteenth century.",
+      "The invention is identified with the invention of printing."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "published normalized transcript",
+    "reference_text": "the invention of movable metal letters in the middle of the fifteenth century may justly be considered as the invention of the art of printing."
+  },
+  {
+    "item_id": "audio_02",
+    "track": "audio",
+    "reference_facts": [
+      "Printing is described as an art.",
+      "Its purpose in this definition is making books.",
+      "It uses movable types."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "published normalized transcript",
+    "reference_text": "Printing, then, for our purpose, may be considered as the art of making books by means of movable types."
+  },
+  {
+    "item_id": "audio_03",
+    "track": "audio",
+    "reference_facts": [
+      "The year stated is 1470.",
+      "The location stated is Paris.",
+      "Udalric Gering and his associates produced the first books printed in France.",
+      "Those books used Roman character."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "published normalized transcript",
+    "reference_text": "while in fourteen seventy at Paris Udalric Gering and his associates turned out the first books printed in France, also in Roman character."
+  },
+  {
+    "item_id": "audio_04",
+    "track": "audio",
+    "reference_facts": [
+      "Most of the Italian printers discussed were Germans or Frenchmen.",
+      "They worked under the influence of Italian opinion and aims."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "published normalized transcript",
+    "reference_text": "the greater part of these Italian printers, it should be mentioned, were Germans or Frenchmen, working under the influence of Italian opinion and aims."
+  },
+  {
+    "item_id": "audio_05",
+    "track": "audio",
+    "reference_facts": [
+      "The places named are the Low Countries and Cologne.",
+      "These places produced many printed books.",
+      "Gothic was the favored type."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "published normalized transcript",
+    "reference_text": "In the Low Countries and Cologne, which were very fertile of printed books, Gothic was the favorite."
+  },
+  {
+    "item_id": "audio_06",
+    "track": "audio",
+    "reference_facts": [
+      "Animals obtain their nourishment from plants.",
+      "The dependence can be direct or indirect."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "published normalized transcript",
+    "reference_text": "Animals, on the contrary, derive their nourishment either directly or indirectly from plants."
+  },
+  {
+    "item_id": "audio_07",
+    "track": "audio",
+    "reference_facts": [
+      "Haeckel proposed a third kingdom called Protista.",
+      "It would include all one-celled animals and plants.",
+      "Protista is glossed as the first of all life."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "published normalized transcript",
+    "reference_text": "Haeckel proposed once to include all one-celled animals and plants in a third kingdom to be called Protista (meaning the first of all life)."
+  },
+  {
+    "item_id": "audio_08",
+    "track": "audio",
+    "reference_facts": [
+      "Animals are described as organisms of fixed and definite form.",
+      "Their cell body is described as not covered by a cellulose wall."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "published normalized transcript",
+    "reference_text": "He says: Animals are organisms of fixed and definite form, in which the cell-body is not covered with a cellulose wall."
+  },
+  {
+    "item_id": "audio_09",
+    "track": "audio",
+    "reference_facts": [
+      "The passage calls the classification boundaries artificial.",
+      "It states that there are no scientific frontiers in Nature."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "published normalized transcript",
+    "reference_text": "The important point to recognize is that these boundaries are artificial and that there are no scientific frontiers in Nature."
+  },
+  {
+    "item_id": "audio_10",
+    "track": "audio",
+    "reference_facts": [
+      "The same laws of heredity apply throughout the organic world.",
+      "The same laws of variability apply throughout the organic world.",
+      "The same laws of response to outside stimulus apply throughout the organic world."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "published normalized transcript",
+    "reference_text": "The same laws of heredity, variability and of response to outside stimulus hold in all parts of the organic world."
+  },
+  {
+    "item_id": "image_01",
+    "track": "image",
+    "reference_facts": [
+      "The image shows Earth as a globe viewed from space.",
+      "North and South America are visible.",
+      "White clouds lie over blue oceans."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "visual inspection of original image; source metadata visible during selection"
+  },
+  {
+    "item_id": "image_02",
+    "track": "image",
+    "reference_facts": [
+      "The micrograph shows a cluster of bacteria.",
+      "The bacteria have elongated rod-like shapes.",
+      "A scale bar is labeled 1 micrometre."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "visual inspection of original image; source metadata visible during selection"
+  },
+  {
+    "item_id": "image_03",
+    "track": "image",
+    "reference_facts": [
+      "A bird is in flight with its wings spread.",
+      "The bird has a visible wing tag.",
+      "The wings have dark feathers with prominent white patches."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "visual inspection of original image; source metadata visible during selection"
+  },
+  {
+    "item_id": "image_04",
+    "track": "image",
+    "reference_facts": [
+      "A person is working at a laboratory bench.",
+      "The person is wearing protective gloves.",
+      "The person is wearing a face mask."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "visual inspection of original image; source metadata visible during selection"
+  },
+  {
+    "item_id": "image_05",
+    "track": "image",
+    "reference_facts": [
+      "People are excavating a skeleton in the ground.",
+      "Many large curved ribs are exposed.",
+      "A rectangular grid frame is positioned over part of the excavation."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "visual inspection of original image; source metadata visible during selection"
+  },
+  {
+    "item_id": "image_06",
+    "track": "image",
+    "reference_facts": [
+      "Observation precedes asking a question and forming a hypothesis.",
+      "An experiment tests a prediction based on the hypothesis.",
+      "The chart includes reporting results and a retry loop when the hypothesis is not supported."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "visual inspection of original image; source metadata visible during selection"
+  },
+  {
+    "item_id": "image_07",
+    "track": "image",
+    "reference_facts": [
+      "The nucleus contains protons and neutrons.",
+      "Two electrons are shown outside the nucleus.",
+      "The two protons are marked with positive charges."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "visual inspection of original image; source metadata visible during selection"
+  },
+  {
+    "item_id": "image_08",
+    "track": "image",
+    "reference_facts": [
+      "Both isotope symbols use the letter C.",
+      "Both have atomic number 6.",
+      "The mass numbers are 12 and 13."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "visual inspection of original image; source metadata visible during selection"
+  },
+  {
+    "item_id": "image_09",
+    "track": "image",
+    "reference_facts": [
+      "The central nucleus is labeled H.",
+      "Three shells are labeled 1n, 2n and 3n.",
+      "One electron is drawn on the innermost shell."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "visual inspection of original image; source metadata visible during selection"
+  },
+  {
+    "item_id": "image_10",
+    "track": "image",
+    "reference_facts": [
+      "Two hydrogen atoms and one oxygen atom are shown before bonding.",
+      "The result is one water molecule with oxygen bonded to both hydrogens.",
+      "The diagram depicts shared electrons in the bonds."
+    ],
+    "reference_author": "Codex assistant; source-assisted, not an independent human rater",
+    "reference_basis": "visual inspection of original image; source metadata visible during selection"
+  }
+]

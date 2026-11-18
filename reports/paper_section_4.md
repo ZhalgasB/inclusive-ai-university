@@ -1,3 +1,5 @@
+> Historical report of the synthetic-workload evaluator timing experiment. The later real-media archival pilot is documented separately in [real_media_pilot.md](real_media_pilot.md). Its limitations and results do not replace or alter the saved timing run below.
+
 # TASK 3 — Research Results, Data Analysis and Scientific Visualization
 
 **Project:** Integration of AI Tools into the Inclusive Ecosystem of a Modern University: Barriers and Opportunities for Students with Visual and Hearing Impairments  

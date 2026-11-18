@@ -1,0 +1,12 @@
+{
+  "reference_lock_sha256": "6c05171756f5c5681b3a9d6091edf60c3de51b6f51d636b893c27891a9333dbc",
+  "model_journal_sha256": "b9a466925458ebea083eacfadecfeeabdd4d5d61e3445c1e649583bda9dc7267",
+  "initial_model_journal_sha256": "8d9e26e168e67ae58bf51cda4c973748ffd70d81ba9c37cfb994a6f4904f14ef",
+  "environment_repair_sha256": "e2a1db25a50b0401c4db5760d8a5f591ffe9de0ad8981ad1db2a11ae56e20972",
+  "ratings_sha256": "e2e5ef804216a62e5de6e4dd6f1d3147fb9f768b4d3011fb12970fea408a5504",
+  "builder_sha256": "7ceeea116255b2682888fbc355f54cd725f92bdafed6e3755d1aee39213a21d6",
+  "material_count": 20,
+  "output_count": 40,
+  "fact_judgment_count": 114,
+  "annotation_provenance": "Codex assistant; provisional, unblinded, not independent human evaluation"
+}

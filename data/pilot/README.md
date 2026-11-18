@@ -1,0 +1,89 @@
+# Real media — archival preliminary experiment
+
+This directory contains **10 real audio recordings and 10 real educational
+images**, not generated source media. The source files total about 5.6 MB.
+English is used in both conditions. See the [fixed protocol](../../docs/pilot_protocol.md).
+
+The `manual` condition in the existing scorer means **published human text** in
+this pilot. No new human participant was timed. The audio baseline is also the
+reference transcript: its perfect scores are a reference ceiling by construction.
+Ratings are provisional judgments by the Codex assistant, with per-fact notes;
+they are not independent human annotations.
+
+## Files
+
+| File/directory | Purpose |
+| --- | --- |
+| `materials/` | Original WAV and image bytes; 10 of each. |
+| `materials.json` | Exact source URLs/revisions, licenses, credits, hashes, durations and published text. |
+| `source_texts/` | Unedited published text, selected LJ Speech metadata, original OpenStax XML modules. |
+| `reference_facts.json` | Key facts fixed before model generation. |
+| `reference_lock.json` | Timestamped hashes of reference facts, protocol and manifests. |
+| `blind_inputs.json` | Media-only inputs used by both local models; no reference answers. |
+| `ai_run/outputs.jsonl` | Repaired full run: one actual, unedited model attempt per material, with timing and raw output. |
+| `ai_run_initial/` | Entire initial run, including all ten audio decoding failures, its environment and runner snapshot. |
+| `environment_repair.json` | Timestamped decision to fix PyAV compatibility and repeat the complete set once. |
+| `setup_failure_01/` | Earlier missing-vocabulary setup error; zero per-material attempts. |
+| `ai_run/run_metadata.json` | Exact model revisions, weight hashes, settings, versions and loading times. |
+| `ratings.jsonl` | 0/1 rating and explanation for every fact/condition; output hashes prevent mismatch. |
+| `annotations.jsonl` | Forty paired rows consumed by the existing benchmark. |
+
+## Sources and rights
+
+**Audio:** [LJ Speech 1.1](https://keithito.com/LJ-Speech-Dataset/), recordings by
+Linda Johnson (LibriVox), alignment and annotation by Keith Ito. The upstream
+author declares text, recordings and annotations public domain. The publisher
+describes manual text/audio alignment and a QA pass. Downloaded from the
+[flexthink mirror](https://huggingface.co/datasets/flexthink/ljspeech) at revision
+`7367bcc33648be329bbef057cc97d0b83cadee11`; only ten selected, unchanged WAV files
+are redistributed. The file manifest contains the full immutable download URLs.
+Five excerpts concern printing history and five historical biology; they are
+read nonfiction, not recordings of a university classroom. The words of old
+biology texts are transcription targets, not contemporary scientific guidance.
+
+**Images and original alt text:** OpenStax, *Biology 2e*, senior contributing
+authors Mary Ann Clark, Matthew Douglas and Jung Choi, Rice University.
+Source version: [commit d2779c2edf](https://github.com/openstax/osbooks-biology-bundle/tree/d2779c2edfb435e75047325434fe2fe93d5aa120).
+This version is [CC BY 4.0](OPENSTAX_LICENSE.txt); its license is retained here.
+No changes were made to image bytes or published alt text. Later versions may
+carry different terms. Original figure credits are copied verbatim into the
+manifest and source modules. Five original OpenStax diagrams are included;
+the five photographic credits are NASA/GSFC/NOAA/USGS, Eric Erbe and Christopher
+Pooley (USDA), U.S. Fish and Wildlife Service, United States Army CID, and
+Bill Faulkner (NPS). OpenStax and the original creators do not endorse this work.
+
+The original code's MIT license does not relicense third-party materials.
+Reference fact annotations derived from the OpenStax images/text are distributed
+under CC BY 4.0 with the above attribution; their changes consist of extracting
+short evaluation facts and recording provisional ratings. Model outputs are
+separately labeled, with their model provenance, and are not published author text.
+
+## Reproduce without model downloads
+
+From the repository root:
+
+```bash
+python src/download_pilot_materials.py  # verifies existing media; downloads only if missing
+python src/build_pilot_dataset.py      # verifies provenance, rebuilds 40 rows and scores them
+python src/benchmark.py --config configs/pilot.json
+```
+
+The last command is sufficient to recalculate the primary tables. The builder
+also exports all texts, per-fact evidence and 20 paired comparisons. Outputs go
+to `results/pilot/`. These commands do not call an AI service or charge an API.
+
+## Generate a new model run
+
+Use a separate virtual environment and install `requirements-pilot.lock.txt`
+(the actual run's complete environment) or the smaller `requirements-pilot.in`
+(generation dependencies only). Model files are about 1.1 GB and are not in Git.
+
+```bash
+python src/download_pilot_models.py --directory models/pilot
+python src/run_pilot_models.py --audio-model-dir models/pilot/audio --image-model-dir models/pilot/image --output-dir data/pilot/ai_run_new
+```
+
+The runner refuses to overwrite an existing directory. It saves failed attempts
+as well as successful ones. New responses need new ratings tied to their output
+hashes; do not reuse the old judgments blindly or overwrite the published run.
+The committed builder intentionally uses the published `ai_run` and ratings.

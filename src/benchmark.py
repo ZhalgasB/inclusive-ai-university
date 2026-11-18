@@ -1,4 +1,4 @@
-"""Rescore paired, human-annotated outputs; this script does not call an AI model."""
+"""Rescore paired, externally annotated outputs; this script does not call an AI model."""
 
 import argparse
 import csv
@@ -32,7 +32,7 @@ def word_errors(reference, hypothesis):
     return previous[-1], len(ref)
 
 
-def validate_rows(rows):
+def validate_rows(rows, *, allow_missing_archival_time=False):
     if not rows:
         raise ValueError("Dataset is empty.")
     pairs = defaultdict(dict)
@@ -48,7 +48,12 @@ def validate_rows(rows):
         if type(row["critical_error"]) is not bool:
             raise ValueError("critical_error must be true or false.")
         elapsed = row["preparation_time_s"]
-        if type(elapsed) not in (int, float) or not math.isfinite(elapsed) or elapsed < 0:
+        missing_archival_time = (allow_missing_archival_time and elapsed is None
+                                 and row["condition"] == "manual"
+                                 and bool(row.get("source_url"))
+                                 and row.get("time_provenance") == "not_recorded_in_source")
+        if not missing_archival_time and (type(elapsed) not in (int, float)
+                                         or not math.isfinite(elapsed) or elapsed < 0):
             raise ValueError("preparation_time_s must be finite and nonnegative.")
         facts, scores = row["reference_facts"], row["fact_scores"]
         if (not isinstance(facts, list) or not facts
@@ -56,7 +61,7 @@ def validate_rows(rows):
             raise ValueError("reference_facts must contain nonempty strings.")
         if (not isinstance(scores, list) or len(scores) != len(facts)
                 or any(type(s) is not int or s not in (0, 1) for s in scores)):
-            raise ValueError("Provide one integer 0/1 human annotation per reference fact.")
+            raise ValueError("Provide one integer 0/1 annotation per reference fact.")
         if not isinstance(row["output_text"], str):
             raise ValueError("output_text must be a string.")
         if row["status"] == "failed":
@@ -80,10 +85,10 @@ def validate_rows(rows):
 
 
 def evaluate(rows, config):
-    validate_rows(rows)
     dataset_type = config["dataset_type"]
-    if dataset_type not in ("synthetic_smoke_test", "research"):
-        raise ValueError("dataset_type must be synthetic_smoke_test or research.")
+    if dataset_type not in ("synthetic_smoke_test", "research", "archival_pilot"):
+        raise ValueError("dataset_type must be synthetic_smoke_test, research or archival_pilot.")
+    validate_rows(rows, allow_missing_archival_time=dataset_type == "archival_pilot")
     thresholds = config["guardrails"]
     for name in ("max_critical_error_rate_pct", "max_failure_rate_pct"):
         value = thresholds[name]
@@ -112,6 +117,7 @@ def evaluate(rows, config):
     summaries = []
     for (track, condition), group in sorted(groups.items()):
         successes = [r for r in group if r["status"] == "success"]
+        timed = [r for r in successes if r["preparation_time_s"] is not None]
         audio = [r for r in successes if r["reference_words"] is not None]
         n = len(group)
         critical_rate = 100 * sum(r["critical_error"] for r in group) / n
@@ -123,12 +129,20 @@ def evaluate(rows, config):
             "wer_pct_successful_audio": (100 * sum(r["word_errors"] for r in audio)
                                          / sum(r["reference_words"] for r in audio)) if audio else None,
             "median_preparation_time_s_successes": statistics.median(
-                r["preparation_time_s"] for r in successes) if successes else None,
+                r["preparation_time_s"] for r in timed) if timed else None,
             "critical_error_rate_pct": critical_rate,
             "failure_rate_pct": failure_rate,
             "guardrails_pass": critical_rate <= thresholds["max_critical_error_rate_pct"]
                                and failure_rate <= thresholds["max_failure_rate_pct"],
         })
+        if dataset_type == "archival_pilot":
+            summaries[-1].update(
+                sd_quality_pct=statistics.stdev(r["quality_pct"] for r in group) if n > 1 else None,
+                n_timed_successes=len(timed),
+                n_successes_missing_time=len(successes) - len(timed),
+                annotation_provenance=config.get("annotation_provenance", "unspecified"),
+                baseline_provenance=config.get("baseline_provenance", "unspecified"),
+            )
     return items, summaries
 
 
@@ -161,11 +175,15 @@ def run(config_path):
         "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "wer_normalization": "Unicode words; casefold; punctuation discarded",
     }
+    if config["dataset_type"] == "archival_pilot":
+        metadata.update({k: config[k] for k in ("annotation_provenance", "baseline_provenance")})
     (output_dir / "run_metadata.json").write_text(
         json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     print(f"Processed {len(items)} records ({config['dataset_type']}).")
     if config["dataset_type"] == "synthetic_smoke_test":
         print("DEMO DATA ONLY: these are not research findings or actual AI outputs.")
+    elif config["dataset_type"] == "archival_pilot":
+        print("ARCHIVAL PILOT: published-text baseline; not a new controlled human study.")
     for name in ("item_metrics.csv", "summary.csv", "run_metadata.json"):
         print(f"Saved: {output_dir / name}")
     return items, summaries

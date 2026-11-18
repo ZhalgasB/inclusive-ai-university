@@ -1,0 +1,10 @@
+{
+  "frozen_at_utc": "2026-11-18T16:49:23.881870+00:00",
+  "files": {
+    "docs/pilot_protocol.md": "cbc43b94a79ea329474c545dc2a9a53a3ae2bb09c0a7dba951ad0e9ddafbb96e",
+    "data/pilot/reference_facts.json": "fa73afa2ee89fab86d61b23256eb62a1707351b24166ce74f2467f88aad781ad",
+    "data/pilot/blind_inputs.json": "4b94154937ff811fd294b0d7fbaa7353ea4a00d0078fa24b10be9c11f37cfa0e",
+    "data/pilot/materials.json": "6e4966142f652e3a95b778c72a5d11e67f61ba9291a84e49b7a1fabb1b0fd043",
+    "configs/pilot_models.json": "86fae2de1cbd03f259ac2ec42e35456554ffba86019d70a554e30cf5b1ecdc67"
+  }
+}
