@@ -1,7 +1,8 @@
-"""Plot paired, descriptive Q scores for the saved real-media archival pilot."""
+"""Compare two scores for each material. A ring around a diamond means a tie."""
 
 import csv
 from pathlib import Path
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -9,32 +10,42 @@ import matplotlib.pyplot as plt
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def main():
-    with (ROOT / "results/pilot/paired_comparison.csv").open(newline="") as stream:
-        rows = list(csv.DictReader(stream))
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.6), sharey=True)
-    colors = {"audio": "#0072B2", "image": "#D55E00"}
-    for ax, track, title in zip(axes, ("audio", "image"),
-                               ("Audio: source transcript ceiling", "Images: published textbook alt text")):
-        selected = [r for r in rows if r["track"] == track]
-        x = range(1, len(selected) + 1)
-        a = [float(r["published_quality_pct"]) for r in selected]
-        b = [float(r["ai_quality_pct"]) for r in selected]
-        ax.plot(x, a, "s--", color="#555555", markersize=6, label="Published text")
-        ax.plot(x, b, "o-", color=colors[track], markersize=5, label="Unedited AI")
-        ax.set(title=title, xlabel="Material ID (within task)", ylim=(-5, 105), xticks=list(x))
-        ax.grid(axis="y", alpha=.2)
-        ax.spines[["top", "right"]].set_visible(False)
-        ax.legend(frameon=False, loc="lower left" if track == "audio" else "center right")
-    axes[0].set_ylabel("Key facts preserved, Q (%)")
-    fig.suptitle("Real-media archival pilot: ten materials per task", weight="bold", y=.98)
-    fig.text(.5, .02, "Provisional assistant ratings. Published audio text is the reference itself. No human timing comparison.",
-             ha="center", fontsize=9)
-    fig.tight_layout(rect=(0, .055, 1, .92))
-    out = ROOT / "reports/figures"
-    out.mkdir(exist_ok=True)
-    fig.savefig(out / "pilot_quality.png", dpi=300)
-    fig.savefig(out / "pilot_quality.pdf")
+def plot_pairs(rows):
+    fig, axes = plt.subplots(1, 2, figsize=(10, 5.7), sharex=True)
+    panels = [
+        ("audio", "Audio", "Reference transcript", "Whisper base.en"),
+        ("image", "Images", "Published alt text", "BLIP base"),
+    ]
+    for ax, (track, title, baseline, model) in zip(axes, panels):
+        data = sorted((r for r in rows if r["track"] == track), key=lambda r: r["item_id"])
+        labels = [track[0].upper() + r["item_id"].split("_")[-1] for r in data]
+        y = range(len(data))
+        source = [float(r["published_quality_pct"]) for r in data]
+        predicted = [float(r["ai_quality_pct"]) for r in data]
+        ax.hlines(y, source, predicted, color="#95a3b2", linewidth=2)
+        ax.plot(source, y, "o", ms=13, mfc="white", mec="#156494", mew=2, label=baseline)
+        ax.plot(predicted, y, "D", ms=6, color="#bd4707", label=model)
+        ax.set_yticks(y, labels)
+        ax.set_ylim(len(data) - 0.5, -0.5)
+        ax.set_xticks([0, 25, 50, 75, 100])
+        ax.set_xlim(-5, 105)
+        ax.set_title(title, fontsize=15, weight="bold", pad=36)
+        ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1), ncol=2, frameon=False,
+                  fontsize=11, columnspacing=1, handletextpad=0.4)
+        ax.grid(axis="x", color="#e1e6eb")
+        ax.set_axisbelow(True)
+        ax.spines[:].set_visible(False)
+        ax.tick_params(length=0, labelsize=12)
+    fig.supxlabel("Key facts preserved per item, Q (%)", fontsize=13, y=0.04)
+    fig.subplots_adjust(left=0.07, right=0.98, wspace=0.2, top=0.84, bottom=0.15)
+    return fig
+
+
+def main(results=ROOT / "results/pilot", output=ROOT / "reports/figures"):
+    with (results / "paired_comparison.csv").open(newline="", encoding="utf-8") as stream:
+        fig = plot_pairs(list(csv.DictReader(stream)))
+    output.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output / "pilot_quality.png", dpi=300)
     plt.close(fig)
 
 

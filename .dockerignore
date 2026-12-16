@@ -29,7 +29,7 @@ env
 secrets
 
 # Large assets and generated files
-data/raw
+review
 models
 results
 tmp

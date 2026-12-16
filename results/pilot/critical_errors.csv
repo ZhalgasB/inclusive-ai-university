@@ -1,0 +1,6 @@
+item_id,condition,reason
+audio_03,ai,The named historical printer Udalric Gering is incorrectly transcribed as Udo Ric Garring.
+audio_07,ai,The scientist Haeckel is rendered as Hekel; under the strict named-entity rubric this is a critical transcription error. This provisional classification needs human review.
+image_05,ai,"Misidentifies excavation of a skeleton as work on a construction site, changing the central activity."
+image_09,ai,Presents an electron-shell diagram as showing the number of protons in the nucleus; misidentifies the central information.
+image_10,ai,Misidentifies the product/process as formation of hydrogens instead of formation of water from hydrogen and oxygen atoms.

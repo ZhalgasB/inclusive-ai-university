@@ -17,9 +17,9 @@ def tokens(text):
     return re.findall(r"\w+", text.casefold())
 
 
-def word_errors(reference, hypothesis):
+def word_errors(reference, hypothesis, tokenize=tokens):
     """Return word-level Levenshtein distance and reference word count."""
-    ref, hyp = tokens(reference), tokens(hypothesis)
+    ref, hyp = tokenize(reference), tokenize(hypothesis)
     if not ref:
         raise ValueError("Audio reference must contain at least one word.")
     previous = list(range(len(hyp) + 1))
@@ -32,7 +32,7 @@ def word_errors(reference, hypothesis):
     return previous[-1], len(ref)
 
 
-def validate_rows(rows, *, allow_missing_archival_time=False):
+def validate_rows(rows, *, allow_missing_archival_time=False, partial=False):
     if not rows:
         raise ValueError("Dataset is empty.")
     pairs = defaultdict(dict)
@@ -59,9 +59,11 @@ def validate_rows(rows, *, allow_missing_archival_time=False):
         if (not isinstance(facts, list) or not facts
                 or any(not isinstance(f, str) or not f.strip() for f in facts)):
             raise ValueError("reference_facts must contain nonempty strings.")
+        allowed = (0, 0.5, 1) if partial else (0, 1)
+        number_types = (int, float) if partial else (int,)
         if (not isinstance(scores, list) or len(scores) != len(facts)
-                or any(type(s) is not int or s not in (0, 1) for s in scores)):
-            raise ValueError("Provide one integer 0/1 annotation per reference fact.")
+                or any(type(s) not in number_types or s not in allowed for s in scores)):
+            raise ValueError(f"Provide one score from {allowed} per reference fact.")
         if not isinstance(row["output_text"], str):
             raise ValueError("output_text must be a string.")
         if row["status"] == "failed":
@@ -88,7 +90,10 @@ def evaluate(rows, config):
     dataset_type = config["dataset_type"]
     if dataset_type not in ("synthetic_smoke_test", "research", "archival_pilot"):
         raise ValueError("dataset_type must be synthetic_smoke_test, research or archival_pilot.")
-    validate_rows(rows, allow_missing_archival_time=dataset_type == "archival_pilot")
+    pilot = dataset_type == "archival_pilot"
+    validate_rows(rows, allow_missing_archival_time=pilot, partial=config.get("partial_credit", False))
+    if pilot:
+        from pilot_stats import english_words, group_stats
     thresholds = config["guardrails"]
     for name in ("max_critical_error_rate_pct", "max_failure_rate_pct"):
         value = thresholds[name]
@@ -112,6 +117,12 @@ def evaluate(rows, config):
             "preparation_time_s": row["preparation_time_s"],
             "critical_error": row["critical_error"],
         }
+        if pilot:
+            edits = words = None
+            if reference_words:
+                edits, words = word_errors(row["reference_text"], row["output_text"], english_words)
+            item.update(normalized_word_errors=edits, normalized_reference_words=words,
+                        normalized_wer_pct=100 * edits / words if words else None)
         items.append(item)
         groups[(row["track"], row["condition"])].append(item)
     summaries = []
@@ -135,9 +146,9 @@ def evaluate(rows, config):
             "guardrails_pass": critical_rate <= thresholds["max_critical_error_rate_pct"]
                                and failure_rate <= thresholds["max_failure_rate_pct"],
         })
-        if dataset_type == "archival_pilot":
+        if pilot:
             summaries[-1].update(
-                sd_quality_pct=statistics.stdev(r["quality_pct"] for r in group) if n > 1 else None,
+                **group_stats(group, audio),
                 n_timed_successes=len(timed),
                 n_successes_missing_time=len(successes) - len(timed),
                 annotation_provenance=config.get("annotation_provenance", "unspecified"),
@@ -146,12 +157,13 @@ def evaluate(rows, config):
     return items, summaries
 
 
-def write_csv(path, rows):
+def write_csv(path, rows, *, digits=6, fields=None):
     with path.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(stream, fieldnames=fields or list(rows[0]), lineterminator="\n")
         writer.writeheader()
         for row in rows:
-            writer.writerow({k: round(v, 6) if type(v) is float else v for k, v in row.items()})
+            writer.writerow({k: round(v, digits) if digits is not None and type(v) is float else v
+                             for k, v in row.items()})
 
 
 def run(config_path):
@@ -176,6 +188,12 @@ def run(config_path):
         "wer_normalization": "Unicode words; casefold; punctuation discarded",
     }
     if config["dataset_type"] == "archival_pilot":
+        from pilot_stats import RESAMPLES, SEED
+        from importlib.metadata import version
+        metadata.update(bootstrap_resamples=RESAMPLES, bootstrap_seed=SEED,
+                        ci_method="95% percentile bootstrap of mean Q across materials",
+                        normalized_wer=f"Whisper EnglishTextNormalizer ({version('whisper-normalizer')})",
+                        stats_sha256=hashlib.sha256(Path(__file__).with_name("pilot_stats.py").read_bytes()).hexdigest())
         metadata.update({k: config[k] for k in ("annotation_provenance", "baseline_provenance")})
     (output_dir / "run_metadata.json").write_text(
         json.dumps(metadata, indent=2) + "\n", encoding="utf-8")

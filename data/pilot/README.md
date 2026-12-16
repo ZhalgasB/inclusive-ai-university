@@ -63,24 +63,24 @@ separately labeled, with their model provenance, and are not published author te
 From the repository root:
 
 ```bash
-python src/download_pilot_materials.py  # verifies existing media; downloads only if missing
-python src/build_pilot_dataset.py      # verifies provenance, rebuilds 40 rows and scores them
-python src/benchmark.py --config configs/pilot.json
+python reproduce.py
 ```
 
-The last command is sufficient to recalculate the primary tables. The builder
-also exports all texts, per-fact evidence and 20 paired comparisons. Outputs go
-to `results/pilot/`. These commands do not call an AI service or charge an API.
+This checks the source hashes, rebuilds the annotations and writes the
+[tables](../../results/pilot/) and [plot](../../reports/figures/pilot_quality.png).
+To score the existing annotations alone, use `python src/benchmark.py --config configs/pilot.json`.
+To restore missing media, use `python src/download_pilot_materials.py`.
 
 ## Generate a new model run
 
-Use a separate virtual environment and install `requirements-pilot.lock.txt`
-(the actual run's complete environment) or the smaller `requirements-pilot.in`
-(generation dependencies only). Model files are about 1.1 GB and are not in Git.
+Use a separate Python 3.12 environment. The [generation dependencies](../../configs/models.in)
+are enough to run the models. The [full original environment](ai_run/environment.lock.txt)
+is also archived. Model weights are about 1.1 GB and are not in Git.
 
 ```bash
+python -m pip install -r configs/models.in
 python src/download_pilot_models.py --directory models/pilot
-python src/run_pilot_models.py --audio-model-dir models/pilot/audio --image-model-dir models/pilot/image --output-dir data/pilot/ai_run_new
+python src/run_pilot_models.py --audio-model-dir models/pilot/audio --image-model-dir models/pilot/image --output-dir results/runs/new
 ```
 
 The runner refuses to overwrite an existing directory. It saves failed attempts

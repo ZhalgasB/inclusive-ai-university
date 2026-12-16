@@ -3,14 +3,14 @@
 **Project:** Integration of AI Tools into the Inclusive Ecosystem of a Modern University: Barriers and Opportunities for Students with Visual and Hearing Impairments  
 **Authors:** Bissenbai Zhalgas, Zhussip Nurdaulet
 
-This document uses the mathematical-formalization option for AI projects in Task 3. The system evaluates saved outputs and human annotations. It does not train a model or call an AI API, so no training loss is defined.
+This document describes the offline scorer and the separate timing exercise. The [model runner](../src/run_pilot_models.py) performs inference before scoring.
 
 ## 1. Domain entities and data flow
 
 | Entity / component | Meaning and implementation |
 | --- | --- |
 | Educational material | An audio clip or image, identified by `track` and `item_id`. |
-| Preparation condition | `manual` or `ai`. Both conditions share the same material and reference facts. The manual output is a baseline, not the reference itself. |
+| Preparation condition | `manual` or `ai`. In the archival pilot, `manual` is published text. For audio it is also the reference. For images the reference facts describe the image itself. |
 | Annotated output | Saved text, binary scores for reference facts, preparation time, status and critical-error flag. The original eight rows are synthetic fixtures; the archival pilot adds 40 rows with published-text baseline provenance, measured AI time and explicitly missing author times. |
 | Offline evaluator | [`benchmark.py`](../src/benchmark.py) validates pairs and calculates quality, WER and content guardrails. |
 | Workload and timed call | [`collect_load.py`](../src/collect_load.py) constructs batches of 8, 40 and 80 records. [`collector.py`](../src/collector.py) times one complete `evaluate()` invocation and records its phase, status and duration. |
@@ -25,7 +25,7 @@ The timing path is: replicated synthetic batches → timed evaluator → `data/r
 
 | Symbol | Type | Definition / unit |
 | --- | --- | --- |
-| $a_{ij}$ | Binary scalar | Human score for preservation of fact $j$ in output $i$. |
+| $a_{ij}$ | Fact score | 0 or 1 in the original run. The optional partial-credit analysis also accepts 0.5. |
 | $f_i$ | Positive integer | Number of reference facts for output $i$. |
 | $G$ | Set | All output attempts in one task and preparation condition. |
 | $A_G$ | Set | Successful audio outputs within $G$. |
@@ -56,7 +56,7 @@ $$
 \mathrm{WER}_G=100\frac{\sum_{i\in A_G}e_i}{\sum_{i\in A_G}w_i}.
 $$
 
-The implementation uses minimum word-level Levenshtein edit distance after Unicode word tokenization and case folding; punctuation is discarded. Counts are pooled across successful audio outputs. WER can exceed 100% due to insertions. It is undefined for images or a group without successful audio outputs.
+The original calculation uses word-level Levenshtein distance after Unicode word tokenization and case folding. The pilot also reports the same calculation after Whisper English normalization. Each version pools its own edit and reference word counts over successful audio outputs. WER can exceed 100% due to insertions. It is undefined for images or a group without successful audio outputs.
 
 ### Content guardrails
 

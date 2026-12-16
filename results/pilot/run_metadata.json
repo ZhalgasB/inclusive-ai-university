@@ -1,10 +1,15 @@
 {
   "dataset_type": "archival_pilot",
-  "python_version": "3.12.6",
+  "python_version": "3.13.15",
   "data_sha256": "cf0270af5019dbd13e35e152e6c6a8d0124ea9ee8d1e1a471a2976406f592e6e",
   "config_sha256": "c13dc3d6cb9634ef1249306cd5f7de9ca99b3eb0b575707daab3e37ecac0e2fd",
-  "script_sha256": "e9d160ccf35cdf08a469e81d04c9235bc9b6b0cc53c5f81a30861bf13a1a459e",
+  "script_sha256": "8ad02cd0e97d8b01fb5bee57b2ae3c7833fd50cf8a5cd0740969026763a54383",
   "wer_normalization": "Unicode words; casefold; punctuation discarded",
+  "bootstrap_resamples": 100000,
+  "bootstrap_seed": 42,
+  "ci_method": "95% percentile bootstrap of mean Q across materials",
+  "normalized_wer": "Whisper EnglishTextNormalizer (0.1.12)",
+  "stats_sha256": "ec3756690151d7e31fcdedefdc2033e48e46fb7c614cd3eca9f555a47e8f1565",
   "annotation_provenance": "Codex assistant; provisional, unblinded, not independent human evaluation",
   "baseline_provenance": "Published LJ Speech transcripts (reference ceiling) and OpenStax alt text; not newly measured human work"
 }

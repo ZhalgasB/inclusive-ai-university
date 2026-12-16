@@ -18,6 +18,7 @@ htmlcov/
 
 # Jupyter temporary files
 .ipynb_checkpoints/
+/.vscode/
 
 # Secrets
 .env
@@ -48,3 +49,4 @@ tmp/
 
 # Temporary experiment runs
 /results/runs/
+/review/
