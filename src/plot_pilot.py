@@ -41,12 +41,19 @@ def plot_pairs(rows):
     return fig
 
 
-def main(results=ROOT / "results/pilot", output=ROOT / "reports/figures"):
-    with (results / "paired_comparison.csv").open(newline="", encoding="utf-8") as stream:
-        fig = plot_pairs(list(csv.DictReader(stream)))
-    output.mkdir(parents=True, exist_ok=True)
-    fig.savefig(output / "pilot_quality.png", dpi=300)
+def save_plot(pairs, path, mode=None):
+    fig = plot_pairs(pairs)
+    if mode:
+        label = "Strict scoring" if mode == "strict" else "Partial credit"
+        fig.supxlabel(f"{label}: key facts preserved per item, Q (%)", fontsize=13, y=0.04)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=300)
     plt.close(fig)
+
+
+def main():
+    with (ROOT / "results/pilot/paired_comparison.csv").open(newline="", encoding="utf-8") as stream:
+        save_plot(list(csv.DictReader(stream)), ROOT / "reports/figures/pilot_quality.png")
 
 
 if __name__ == "__main__":

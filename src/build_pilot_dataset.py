@@ -113,7 +113,7 @@ def load_pilot():
     return rows, fact_rows, history, critical, audit
 
 
-def write_comparisons(items, out):
+def comparison_tables(items):
     published = {r["item_id"]: r for r in items if r["condition"] == "manual"}
     pairs = []
     for ai in items:
@@ -125,16 +125,23 @@ def write_comparisons(items, out):
                           delta_ai_minus_published_pp=ai["quality_pct"] - source["quality_pct"],
                           published_wer_pct=source["wer_pct"], ai_wer_pct=ai["wer_pct"],
                           published_preparation_time_s=None, ai_preparation_time_s=ai["preparation_time_s"]))
-    write_csv(out / "paired_comparison.csv", pairs)
-    write_csv(out / "leave_one_out.csv", leave_one_out(items))
-    write_csv(out / "image_sign_test.csv", [image_sign_test(pairs)], digits=None)
+    return {
+        "paired_comparison": pairs,
+        "leave_one_out": leave_one_out(items),
+        "image_sign_test": [image_sign_test(pairs)],
+    }
+
+
+def save_tables(out, tables):
+    for name, records in tables.items():
+        write_csv(out / f"{name}.csv", records, digits=None if name == "image_sign_test" else 6)
 
 
 def main():
     rows, facts, history, critical, audit = load_pilot()
     data = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
     (DATA / "annotations.jsonl").write_text(data, encoding="utf-8")
-    items, groups = run(ROOT / "configs/pilot.json")
+    items, _ = run(ROOT / "configs/pilot.json")
     out = ROOT / "results/pilot"
     write_csv(out / "fact_ratings.csv", facts)
     write_csv(out / "execution_history.csv", history)
@@ -142,10 +149,10 @@ def main():
     fields = ("item_id", "track", "condition", "baseline_kind", "status", "output_text",
               "preparation_time_s", "time_provenance", "source_url", "model_id")
     write_csv(out / "outputs.csv", [{k: r.get(k) for k in fields} for r in rows], digits=None)
-    write_comparisons(items, out)
+    save_tables(out, comparison_tables(items))
     (out / "audit.json").write_text(json.dumps(audit, indent=2) + "\n")
     print(f"Verified {audit['material_count']} materials, {len(rows)} texts and {len(facts)} judgments.")
-    return groups
+    return rows
 
 
 if __name__ == "__main__":

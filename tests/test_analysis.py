@@ -83,6 +83,15 @@ class PilotAnalysisTests(unittest.TestCase):
             self.assertEqual(read_csv(tables / "image_sign_test.csv")[0]["p_two_sided"], "0.00390625")
             self.assertTrue((root / "reports/figures/pilot_quality.png").is_file())
             self.assertFalse(list(root.rglob("*.pdf")))
+            review = root / "results/review"
+            agreement = read_csv(review / "agreement.csv")
+            self.assertAlmostEqual(float(agreement[0]["kappa"]), 0.134653)
+            self.assertEqual(agreement[2]["kappa"], "")
+            for mode, means in [("strict", [89.17, 95, 0, 60]), ("partial", [91.67, 97.5, 5, 65])]:
+                groups = [r for r in read_csv(review / "summary.csv") if r["mode"] == mode]
+                self.assertEqual([round(float(g["mean_quality_pct"]), 2) for g in groups], means)
+                self.assertEqual([int(g["critical_errors"]) for g in groups], [2, 0, 3, 0])
+                self.assertTrue((review / f"{mode}.png").is_file())
 
 
 class ReviewTests(unittest.TestCase):
@@ -137,7 +146,7 @@ class ReviewTests(unittest.TestCase):
         path = self.folder / "disagreements.csv"
         decisions = read_csv(path)
         self.assertEqual(len(decisions), 2)
-        self.assertFalse((self.folder / "strict").exists())
+        self.assertFalse((self.folder / "summary.csv").exists())
         with self.assertRaises(ValueError):
             score(self.texts, self.folder)
         for row in decisions:
@@ -146,7 +155,9 @@ class ReviewTests(unittest.TestCase):
         score(self.texts, self.folder)
         self.assertEqual(len(read_csv(self.folder / "consensus.csv")), 114)
         self.assertEqual([r["n"] for r in read_csv(self.folder / "agreement.csv")], ["114", "114", "40"])
-        strict, partial = [read_csv(self.folder / mode / "item_metrics.csv") for mode in ("strict", "partial")]
+        items = read_csv(self.folder / "item_metrics.csv")
+        strict = [r for r in items if r["mode"] == "strict"]
+        partial = [r for r in items if r["mode"] == "partial"]
         self.assertEqual(sum(r["critical_error"] == "True" for r in strict), 1)
         self.assertLess(min(float(r["quality_pct"]) for r in strict),
                         min(float(r["quality_pct"]) for r in partial))

@@ -5,7 +5,43 @@ and 10 images from one biology textbook (five photos and five diagrams).
 Each source has one published text and one unedited model output.
 [Source files and licenses](../data/pilot/README.md) · [All 40 texts](../results/pilot/outputs.csv)
 
-## What the scores mean
+## Reviewed results
+
+The [initial votes and final scores](../data/pilot/review_scores.csv) use one row
+per fact or critical flag (suffix `-C`). The two reviewers agreed on 91/114 facts.
+They both gave full credit 88 times and half credit three times. Neither used
+zero. The high share of full marks explains why agreement beyond chance was low
+(κ = 0.135). Both initially marked every critical flag as zero, so κ for that
+question is undefined. [Agreement table](../results/review/agreement.csv)
+
+The reviewers accepted AI-assisted recommendations on 23 disagreements,
+38 shared fact ratings and five critical flags. For example, both initially
+credited a caption about construction workers for describing exposed ribs.
+The caption never mentions ribs. The revised scores are a consensus analysis,
+not a second independent round.
+
+| Text | Complete facts | Strict Q ± SD (%) | Partial Q ± SD (%) |
+|---|---:|---:|---:|
+| Published transcript | 26/27 | 95.00 ± 15.81 | 97.50 ± 7.91 |
+| Whisper base.en | 24/27 | 89.17 ± 18.45 | 91.67 ± 13.61 |
+| Published alt text | 18/30 | 60.00 ± 43.89 | 65.00 ± 38.05 |
+| BLIP base | 0/30 | 0.00 ± 0.00 | 5.00 ± 8.05 |
+
+On A09 the fact specifies classification boundaries, but the transcript only
+says “these boundaries”. Both texts received half credit for that fact.
+The published text is still the WER reference, not an independent comparator.
+
+For images the published text scored higher on eight pairs with two ties
+under [strict scoring](../results/review/image_sign_test.csv) (p = 0.0078125)
+and nine pairs with one tie under [partial credit](../results/review/image_sign_test.csv)
+(p = 0.00390625). These exploratory sign tests exclude ties. The zero-width
+strict BLIP interval reflects ten observed zeros, not certainty about future images.
+
+[Estimates and intervals for both modes](../results/review/summary.csv)
+
+## Original pilot before review
+
+The remaining tables and examples describe the original, provisional scoring.
 
 | Text | Facts kept | Mean Q ± sample SD (%) | 95% CI for mean Q (%) | Critical errors | Median generation (s) |
 |---|---:|---:|---:|---:|---:|
@@ -44,7 +80,7 @@ I01–I10 are images. [Paired values](../results/pilot/paired_comparison.csv)
   “meaning the first of all life” from the reference but leaves the same
   spoken words in the prediction. Neither WER measures factual accuracy.
 
-## Why the ratings need review
+## Limitations of the original ratings
 
 Codex selected 57 facts before inference and scored both texts for each fact
 with the source visible. The exact assistant version and prompts were not

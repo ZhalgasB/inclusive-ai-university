@@ -69,7 +69,7 @@ python reproduce.py
 This checks the source hashes, rebuilds the annotations and writes the
 [tables](../../results/pilot/) and [plot](../../reports/figures/pilot_quality.png).
 To score the existing annotations alone, use `python src/benchmark.py --config configs/pilot.json`.
-To restore missing media, use `python src/download_pilot_materials.py`.
+To restore missing media, use `python src/download.py materials`.
 
 ## Generate a new model run
 
@@ -79,7 +79,7 @@ is also archived. Model weights are about 1.1 GB and are not in Git.
 
 ```bash
 python -m pip install -r configs/models.in
-python src/download_pilot_models.py --directory models/pilot
+python src/download.py models --directory models/pilot
 python src/run_pilot_models.py --audio-model-dir models/pilot/audio --image-model-dir models/pilot/image --output-dir results/runs/new
 ```
 

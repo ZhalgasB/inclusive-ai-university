@@ -3,13 +3,13 @@
 import argparse
 import csv
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 from random import Random
 
 from benchmark import evaluate, write_csv
-from build_pilot_dataset import ROOT, load_pilot, write_comparisons
-from plot_pilot import main as plot
+from build_pilot_dataset import ROOT, comparison_tables, load_pilot, save_tables
+from plot_pilot import save_plot
 
 
 def blind_texts(rows):
@@ -82,10 +82,8 @@ def agreement(a, b):
                 kappa=(observed - chance) / (1 - chance) if chance < 1 else None)
 
 
-def compare(texts, folder):
-    template = form(texts)
-    a, b = [read_answers(folder / f"rater_{i}.csv", template) for i in (1, 2)]
-    facts = [r["id"] for r in template]
+def save_agreement(texts, a, b, folder):
+    facts = [r["id"] for r in form(texts)]
     flags = [code + "-C" for code in texts]
     first = [a[k] for k in facts]
     second = [b[k] for k in facts]
@@ -96,8 +94,14 @@ def compare(texts, folder):
     ]
     write_csv(folder / "agreement.csv", metrics)
 
+
+def compare(texts, folder):
+    template = form(texts)
+    a, b = [read_answers(folder / f"rater_{i}.csv", template) for i in (1, 2)]
+    save_agreement(texts, a, b, folder)
+
     conflicts = []
-    for key in facts + flags:
+    for key in sorted(a):
         if a[key] == b[key]:
             continue
         code, number = key.split("-")
@@ -126,6 +130,11 @@ def score(texts, folder):
         consensus.append(dict(id=entry["id"], item_id=row["item_id"], condition=row["condition"],
                               fact_number=number, score=answers[entry["id"]]))
     write_csv(folder / "consensus.csv", consensus)
+    save_scores(texts, answers, folder, "Two raters after reconciliation")
+
+
+def save_scores(texts, answers, folder, source):
+    combined = defaultdict(list)
     config = json.loads((ROOT / "configs/pilot.json").read_text())
     for mode in ("strict", "partial"):
         rows = []
@@ -134,17 +143,43 @@ def score(texts, folder):
             if mode == "strict":
                 scores = [int(s == 1) for s in scores]
             rows.append(dict(row, fact_scores=scores, critical_error=bool(answers[code + "-C"]),
-                             annotation_provenance="Two raters after reconciliation"))
+                             annotation_provenance=source))
         config.update(partial_credit=mode == "partial",
-                      annotation_provenance=f"Two raters after reconciliation ({mode})")
+                      annotation_provenance=f"{source} ({mode})")
         items, summary = evaluate(rows, config)
-        out = folder / mode
-        out.mkdir(exist_ok=True)
-        write_csv(out / "item_metrics.csv", items)
-        write_csv(out / "summary.csv", summary)
-        write_comparisons(items, out)
-        plot(out, out)
-        print(f"Saved {mode} scores to {out}")
+        tables = comparison_tables(items)
+        save_plot(tables["paired_comparison"], folder / f"{mode}.png", mode)
+        tables.update(item_metrics=items, summary=summary)
+        for name, records in tables.items():
+            combined[name].extend(dict(mode=mode, **r) for r in records)
+    save_tables(folder, combined)
+    print(f"Reviewed scores: {folder / 'summary.csv'}")
+
+
+def reproduce_review(rows):
+    texts = blind_texts(rows)
+    expected = {r["id"] for r in form(texts)} | {code + "-C" for code in texts}
+    first, second, final = {}, {}, {}
+    with (ROOT / "data/pilot/review_scores.csv").open(encoding="utf-8", newline="") as stream:
+        for row in csv.DictReader(stream):
+            key = row["id"]
+            if key not in expected:
+                raise ValueError(f"Unknown or duplicate rating: {key}")
+            expected.remove(key)
+            text = texts[key.split("-")[0]]
+            if any(row[k] != text[k] for k in ("item_id", "condition")):
+                raise ValueError(f"Wrong text for {key}")
+            allowed = (0, 1) if key.endswith("-C") else (0, 0.5, 1)
+            for name, votes in (("rater_1", first), ("rater_2", second), ("final", final)):
+                votes[key] = float(row[name])
+                if votes[key] not in allowed:
+                    raise ValueError(f"Invalid {name} score for {key}")
+    if expected:
+        raise ValueError(f"Missing ratings: {sorted(expected)}")
+    out = ROOT / "results/review"
+    out.mkdir(parents=True, exist_ok=True)
+    save_agreement(texts, first, second, out)
+    save_scores(texts, final, out, "Reviewer consensus after AI-assisted review")
 
 
 if __name__ == "__main__":
