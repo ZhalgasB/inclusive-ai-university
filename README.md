@@ -1,4 +1,7 @@
-# Inclusive AI at university: checking transcripts and image captions
+# Do Unedited Whisper Transcripts and BLIP Captions Preserve Key Facts?
+
+Code and data for the paper *Do Unedited Whisper Transcripts and BLIP Captions
+Preserve Key Facts? A 20-Item Pilot for Accessible Course Materials*.
 
 **Bissenbai Zhalgas and Zhussip Nurdaulet** · Digital Engineering · Research Methods
 
@@ -36,6 +39,30 @@ Published captions scored higher on seven images under strict scoring and eight
 with partial credit. The two-sided sign tests gave p = 0.0703 and 0.1094.
 The audio comparison needs care: on clip A06 even identical texts received
 different scores. The published transcript also serves as the WER reference.
+
+### Where each number in the paper comes from
+
+| Paper | File produced by `python reproduce.py` |
+|---|---|
+| Table II (mean Q, 95% intervals, flags) | [results/review/summary.csv](results/review/summary.csv) |
+| Cohen's κ (Sec. III-A, III-D) | [results/review/agreement.csv](results/review/agreement.csv) |
+| Paired differences, Table III, Table V | [results/review/item_metrics.csv](results/review/item_metrics.csv), [paired_comparison.csv](results/review/paired_comparison.csv) |
+| Sign tests (Sec. III-C) | [results/review/image_sign_test.csv](results/review/image_sign_test.csv) |
+| Leave-one-out checks (A03, A07, I02) | [results/review/leave_one_out.csv](results/review/leave_one_out.csv) |
+| Fig. 2 | [results/review/strict.png](results/review/strict.png) |
+| WER 3.37% and 4.98% | [results/pilot/summary.csv](results/pilot/summary.csv) |
+| Original Codex ratings | [results/pilot/fact_ratings.csv](results/pilot/fact_ratings.csv) |
+
+### Model weights and raw outputs
+
+| Model | Weights (exact revision) | Raw outputs |
+|---|---|---|
+| Whisper base.en (CTranslate2, int8) | [Systran/faster-whisper-base.en @ 3d3d5de](https://huggingface.co/Systran/faster-whisper-base.en/tree/3d3d5dee26484f91867d81cb899cfcf72b96be6c) | [ai_run/outputs.jsonl](data/pilot/ai_run/outputs.jsonl) |
+| BLIP base | [Salesforce/blip-image-captioning-base @ 82a3776](https://huggingface.co/Salesforce/blip-image-captioning-base/tree/82a37760796d32b1411fe092ab5d4e227313294b) | [ai_run/outputs.jsonl](data/pilot/ai_run/outputs.jsonl) |
+
+Weight hashes, settings and loading times are in [run_metadata.json](data/pilot/ai_run/run_metadata.json).
+Reproducing the paper does not download the weights; they are needed only to
+[generate a new model run](data/pilot/README.md#generate-a-new-model-run).
 
 [Summary](results/review/summary.csv) · [Agreement](results/review/agreement.csv) ·
 [Strict plot](results/review/strict.png) · [Partial plot](results/review/partial.png) ·
@@ -93,10 +120,12 @@ for pinned packages, model revisions and weight downloads.
 | [data/pilot](data/pilot/README.md) | Media, credits, licenses, [raw outputs](data/pilot/ai_run/outputs.jsonl), run history and ratings |
 | [results/review](results/review/) | Two-reviewer results used above |
 | [results/pilot](results/pilot/) | Original scoring and [failed attempts](results/pilot/execution_history.csv) |
+| [results/smoke_test](results/smoke_test/) | Synthetic smoke-test output from the earlier semester work (not research data) |
 | [docs](docs/) and [reports](reports/) | [Fixed protocol](docs/pilot_protocol.md), [formulas](docs/domain_model.md) and [pilot report](reports/real_media_pilot.md) |
 | [notebooks](notebooks/) and [tests](tests/) | Executed analysis and automated checks |
 
-We first tested scoring on [eight synthetic examples](data/sample/DATA_GUIDE.txt).
+We first tested scoring on [eight synthetic examples](data/sample/DATA_GUIDE.txt);
+their outputs are kept apart in [results/smoke_test](results/smoke_test/) and are not research findings.
 Then we [timed the same scorer](reports/paper_section_4.md) on batches of 8, 40
 and 80 records. The [raw logs](data/raw/), [processed tables](data/processed/)
 and [figures](reports/figures/) are separate from model generation times.
