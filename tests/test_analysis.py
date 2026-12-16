@@ -85,12 +85,13 @@ class PilotAnalysisTests(unittest.TestCase):
             self.assertFalse(list(root.rglob("*.pdf")))
             review = root / "results/review"
             agreement = read_csv(review / "agreement.csv")
-            self.assertAlmostEqual(float(agreement[0]["kappa"]), 0.134653)
-            self.assertEqual(agreement[2]["kappa"], "")
-            for mode, means in [("strict", [89.17, 95, 0, 60]), ("partial", [91.67, 97.5, 5, 65])]:
+            self.assertEqual([r["n"] for r in agreement], ["114", "114", "40"])
+            self.assertEqual([float(r["kappa"]) for r in agreement], [0.506799, 0.523511, 0.453125])
+            for mode, means in [("strict", [94.17, 88.33, 8.33, 40]), ("partial", [97.08, 94.17, 18.33, 55])]:
                 groups = [r for r in read_csv(review / "summary.csv") if r["mode"] == mode]
                 self.assertEqual([round(float(g["mean_quality_pct"]), 2) for g in groups], means)
-                self.assertEqual([int(g["critical_errors"]) for g in groups], [2, 0, 3, 0])
+                self.assertEqual([int(g["critical_1"]) for g in groups], [0, 0, 9, 2])
+                self.assertEqual([int(g["critical_2"]) for g in groups], [0, 0, 4, 0])
                 self.assertTrue((review / f"{mode}.png").is_file())
 
 
@@ -131,7 +132,7 @@ class ReviewTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 read_answers(self.paths[0], template)
 
-    def test_disagreements_must_be_resolved_before_scoring(self):
+    def test_average_after_scoring_each_rater(self):
         # Artificial votes exist only in the temporary test directory.
         for number, path in enumerate(self.paths):
             rows = read_csv(path)
@@ -143,21 +144,11 @@ class ReviewTests(unittest.TestCase):
                     row.update(score=0.5, critical=1)
             write_csv(path, rows)
         score(self.texts, self.folder)
-        path = self.folder / "disagreements.csv"
-        decisions = read_csv(path)
-        self.assertEqual(len(decisions), 2)
-        self.assertFalse((self.folder / "summary.csv").exists())
-        with self.assertRaises(ValueError):
-            score(self.texts, self.folder)
-        for row in decisions:
-            row["decision"] = row["rater_2"]
-        write_csv(path, decisions)
-        score(self.texts, self.folder)
-        self.assertEqual(len(read_csv(self.folder / "consensus.csv")), 114)
-        self.assertEqual([r["n"] for r in read_csv(self.folder / "agreement.csv")], ["114", "114", "40"])
         items = read_csv(self.folder / "item_metrics.csv")
-        strict = [r for r in items if r["mode"] == "strict"]
-        partial = [r for r in items if r["mode"] == "partial"]
-        self.assertEqual(sum(r["critical_error"] == "True" for r in strict), 1)
-        self.assertLess(min(float(r["quality_pct"]) for r in strict),
-                        min(float(r["quality_pct"]) for r in partial))
+        disputed = [r for r in items if r["critical_2"] == "True"]
+        self.assertEqual(len(disputed), 2)
+        for row in disputed:
+            self.assertEqual(row["critical_1"], "False")
+            n = int(row["total_facts"])
+            loss = 0.5 if row["mode"] == "strict" else 0.25
+            self.assertAlmostEqual(float(row["quality_pct"]), 100 * (n - loss) / n, places=5)

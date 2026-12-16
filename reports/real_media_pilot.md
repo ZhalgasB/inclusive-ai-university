@@ -5,39 +5,47 @@ and 10 images from one biology textbook (five photos and five diagrams).
 Each source has one published text and one unedited model output.
 [Source files and licenses](../data/pilot/README.md) · [All 40 texts](../results/pilot/outputs.csv)
 
-## Reviewed results
+## Full repeat review
 
-The [initial votes and final scores](../data/pilot/review_scores.csv) use one row
-per fact or critical flag (suffix `-C`). The two reviewers agreed on 91/114 facts.
-They both gave full credit 88 times and half credit three times. Neither used
-zero. The high share of full marks explains why agreement beyond chance was low
-(κ = 0.135). Both initially marked every critical flag as zero, so κ for that
-question is undefined. [Agreement table](../results/review/agreement.csv)
+Both reviewers had seen the materials before. They rated all 40 texts again
+in different orders. Only the new answers from [reviewer 1](../data/pilot/rater_1.csv)
+and [reviewer 2](../data/pilot/rater_2.csv) enter this analysis. The source
+labels were hidden, but style could reveal them.
 
-The reviewers accepted AI-assisted recommendations on 23 disagreements,
-38 shared fact ratings and five critical flags. For example, both initially
-credited a caption about construction workers for describing exposed ribs.
-The caption never mentions ribs. The revised scores are a consensus analysis,
-not a second independent round.
+| Scale | Matches | Observed | Expected by chance | Cohen’s κ |
+|---|---:|---:|---:|---:|
+| Strict (complete or not) | 86/114 | 75.44% | 50.20% | 0.507 |
+| Partial (0, 0.5, 1) | 82/114 | 71.93% | 41.09% | 0.524 |
+| Critical error | 33/40 | 82.50% | 68.00% | 0.453 |
 
-| Text | Complete facts | Strict Q ± SD (%) | Partial Q ± SD (%) |
-|---|---:|---:|---:|
-| Published transcript | 26/27 | 95.00 ± 15.81 | 97.50 ± 7.91 |
-| Whisper base.en | 24/27 | 89.17 ± 18.45 | 91.67 ± 13.61 |
-| Published alt text | 18/30 | 60.00 ± 43.89 | 65.00 ± 38.05 |
-| BLIP base | 0/30 | 0.00 ± 0.00 | 5.00 ± 8.05 |
+Of 32 fact disagreements, 25 were between half and full credit. Only three
+were between zero and full credit. We kept both answers. For each text we
+applied the [scoring rule](../docs/review.md) to each reviewer's answers, then
+averaged their two percentages. Each material has equal weight in its group.
+[Agreement](../results/review/agreement.csv) · [Scores by text](../results/review/item_metrics.csv)
 
-On A09 the fact specifies classification boundaries, but the transcript only
-says “these boundaries”. Both texts received half credit for that fact.
-The published text is still the WER reference, not an independent comparator.
+| Text | Strict Q ± SD (%) | Partial Q ± SD (%) | Critical flags R1 / R2 | Flagged by both |
+|---|---:|---:|---:|---:|
+| Published transcript | 88.33 ± 13.15 | 94.17 ± 6.57 | 0 / 0 | 0 |
+| Whisper base.en | 94.17 ± 9.66 | 97.08 ± 4.83 | 0 / 0 | 0 |
+| Published alt text | 40.00 ± 26.29 | 55.00 ± 28.38 | 2 / 0 | 0 |
+| BLIP base | 8.33 ± 16.20 | 18.33 ± 18.76 | 9 / 4 | 4 |
 
-For images the published text scored higher on eight pairs with two ties
-under [strict scoring](../results/review/image_sign_test.csv) (p = 0.0078125)
-and nine pairs with one tie under [partial credit](../results/review/image_sign_test.csv)
-(p = 0.00390625). These exploratory sign tests exclude ties. The zero-width
-strict BLIP interval reflects ten observed zeros, not certainty about future images.
+The 95% intervals in the [summary](../results/review/summary.csv) resample
+ten materials per group, keeping the two votes together (100,000 draws, seed 42).
+They do not capture uncertainty from choosing other reviewers.
 
-[Estimates and intervals for both modes](../results/review/summary.csv)
+**Audio.** Whisper scored higher on average, but this does not establish
+better transcription. On A06 the texts are identical. Reviewer 1 gave the same
+fact 0.5 in T03-1 and 1 in T08-1. On A09 both texts say “these boundaries”
+without specifying classification. Reviewer 1 gave both full credit and
+reviewer 2 gave both half credit. The published transcript is the WER reference.
+
+**Images.** Published captions scored higher on 7 pairs under strict scoring
+(1 loss, 2 ties) and 8 under partial scoring (2 losses). The exploratory
+[two-sided sign tests](../results/review/image_sign_test.csv) exclude ties
+and give p = 0.0703 and p = 0.1094. Neither falls below 0.05. Both reviewers
+flagged four BLIP captions; reviewer 1 flagged another five.
 
 ## Original pilot before review
 
@@ -91,7 +99,7 @@ On I03, “bird flying” did not earn credit for spread wings. On I04, “worki
 in the lab” earned credit for working at a laboratory bench. Both omit a detail.
 Changing just the latter from 1 to 0 would reduce the published image mean
 from 70.00% to 66.67%. This is a sensitivity example, not a corrected rating.
-The [independent review](../docs/review.md) applies one rubric to both sources.
+The [repeat review](../docs/review.md) applies one rubric to both sources.
 
 The original flags treat “Udo Ric Garring” for Udalric Gering and “Hekel” for
 Haeckel as critical because the names identify the people credited with the

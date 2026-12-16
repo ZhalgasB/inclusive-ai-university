@@ -20,31 +20,27 @@ python reproduce.py
 After setup, `python reproduce.py` checks the media and saved outputs, then
 rebuilds the original pilot and the reviewed scores. No model download is needed.
 
-## Results after review
+## Results from the two reviewers
 
-| Text | Strict Q (95% CI) | Partial Q (95% CI) | Critical errors |
+| Text | Strict Q (95% CI) | Partial Q (95% CI) | Critical flags, R1 / R2 (out of 10 each) |
 |---|---:|---:|---:|
-| Published transcript | 95.00% (85–100) | 97.50% (92.5–100) | 0/10 |
-| Whisper base.en | 89.17% (77.5–100) | 91.67% (83.33–100) | 2/10 |
-| Published alt text | 60.00% (33.33–86.67) | 65.00% (41.67–86.67) | 0/10 |
-| BLIP base | 0.00% (0–0) | 5.00% (0–10) | 3/10 |
+| Published transcript | 88.33% (80–95.83) | 94.17% (90–97.92) | 0 / 0 |
+| Whisper base.en | 94.17% (88.33–100) | 97.08% (94.17–100) | 0 / 0 |
+| Published alt text | 40.00% (25–55) | 55.00% (38.33–71.67) | 2 / 0 |
+| BLIP base | 8.33% (0–18.33) | 18.33% (8.33–30) | 9 / 4 |
 
-Q is the percentage of facts preserved per text, averaged over ten materials.
-[Results by mode](results/review/summary.csv): `strict` counts complete facts only; `partial` gives half credit for incomplete facts.
-For example, BLIP described a bird in flight but did not say its wings were spread.
+[Reviewer 1](data/pilot/rater_1.csv) and [reviewer 2](data/pilot/rater_2.csv)
+each rescored all 40 texts. They agreed on 82/114 fact scores (κ = 0.524)
+and 33/40 critical flags (κ = 0.453). Strict scoring counts only complete facts;
+partial scoring also gives half credit. Q averages the two scores for each text
+and then the ten materials. No previous ratings enter these estimates.
 
-[Strict plot](results/review/strict.png) · [Partial plot](results/review/partial.png) · [Analysis and limitations](reports/real_media_pilot.md)
+The reviewers gave published captions higher average scores than BLIP.
+The audio gap is less clear: even identical texts sometimes received different scores.
 
-## How ratings were used
+[Scoring rules](docs/review.md) · [Agreement](results/review/agreement.csv) · [Results](results/review/summary.csv) · [Analysis and limitations](reports/real_media_pilot.md)
 
-The [rating table](data/pilot/review_scores.csv) contains 114 fact judgments and
-40 critical flags. The two initial ratings agreed on 91 facts (79.82%, κ = 0.135).
-Neither reviewer used 0 for facts. The reviewers accepted AI-assisted corrections
-to disagreements and to some shared mistakes. Only the final column determines Q.
-[Agreement](results/review/agreement.csv) uses the initial columns, not the consensus.
-
-The [original Codex ratings](results/pilot/fact_ratings.csv) remain separate.
-See the [scoring rules](docs/review.md) for running a new review.
+[Strict plot](results/review/strict.png) · [Partial plot](results/review/partial.png)
 
 ## Other commands
 

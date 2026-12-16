@@ -1,9 +1,9 @@
-mode,dataset_type,track,condition,n_attempts,n_successes,mean_quality_pct,wer_pct_successful_audio,median_preparation_time_s_successes,critical_error_rate_pct,failure_rate_pct,guardrails_pass,sd_quality_pct,q_ci95_low,q_ci95_high,total_facts,fact_points,critical_errors,failures,normalized_wer_pct,n_timed_successes,n_successes_missing_time,annotation_provenance,baseline_provenance
-strict,archival_pilot,audio,ai,10,10,89.166667,3.365385,0.522267,20.0,0.0,False,18.44662,77.5,100.0,27,24,2,0,4.975124,10,0,Reviewer consensus after AI-assisted review (strict),Published LJ Speech transcripts (reference ceiling) and OpenStax alt text; not newly measured human work
-strict,archival_pilot,audio,manual,10,10,95.0,0.0,,0.0,0.0,True,15.811388,85.0,100.0,27,26,0,0,0.0,0,10,Reviewer consensus after AI-assisted review (strict),Published LJ Speech transcripts (reference ceiling) and OpenStax alt text; not newly measured human work
-strict,archival_pilot,image,ai,10,10,0.0,,1.182393,30.0,0.0,False,0.0,0.0,0.0,30,0,3,0,,10,0,Reviewer consensus after AI-assisted review (strict),Published LJ Speech transcripts (reference ceiling) and OpenStax alt text; not newly measured human work
-strict,archival_pilot,image,manual,10,10,60.0,,,0.0,0.0,True,43.885373,33.333333,86.666667,30,18,0,0,,0,10,Reviewer consensus after AI-assisted review (strict),Published LJ Speech transcripts (reference ceiling) and OpenStax alt text; not newly measured human work
-partial,archival_pilot,audio,ai,10,10,91.666667,3.365385,0.522267,20.0,0.0,False,13.608276,83.333333,100.0,27,24.5,2,0,4.975124,10,0,Reviewer consensus after AI-assisted review (partial),Published LJ Speech transcripts (reference ceiling) and OpenStax alt text; not newly measured human work
-partial,archival_pilot,audio,manual,10,10,97.5,0.0,,0.0,0.0,True,7.905694,92.5,100.0,27,26.5,0,0,0.0,0,10,Reviewer consensus after AI-assisted review (partial),Published LJ Speech transcripts (reference ceiling) and OpenStax alt text; not newly measured human work
-partial,archival_pilot,image,ai,10,10,5.0,,1.182393,30.0,0.0,False,8.050765,0.0,10.0,30,1.5,3,0,,10,0,Reviewer consensus after AI-assisted review (partial),Published LJ Speech transcripts (reference ceiling) and OpenStax alt text; not newly measured human work
-partial,archival_pilot,image,manual,10,10,65.0,,,0.0,0.0,True,38.04643,41.666667,86.666667,30,19.5,0,0,,0,10,Reviewer consensus after AI-assisted review (partial),Published LJ Speech transcripts (reference ceiling) and OpenStax alt text; not newly measured human work
+mode,track,condition,n,mean_quality_pct,sd_quality_pct,q_ci95_low,q_ci95_high,critical_1,critical_2,critical_both,guardrails_pass_1,guardrails_pass_2
+strict,audio,ai,10,94.166667,9.662515,88.333333,100.0,0,0,0,True,True
+strict,audio,manual,10,88.333333,13.146844,80.0,95.833333,0,0,0,True,True
+strict,image,ai,10,8.333333,16.197089,0.0,18.333333,9,4,4,False,False
+strict,image,manual,10,40.0,26.293688,25.0,55.0,2,0,0,False,True
+partial,audio,ai,10,97.083333,4.831258,94.166667,100.0,0,0,0,True,True
+partial,audio,manual,10,94.166667,6.573422,90.0,97.916667,0,0,0,True,True
+partial,image,ai,10,18.333333,18.757714,8.333333,30.0,9,4,4,False,False
+partial,image,manual,10,55.0,28.382311,38.333333,71.666667,2,0,0,False,True

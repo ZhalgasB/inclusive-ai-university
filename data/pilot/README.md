@@ -4,11 +4,13 @@ This directory contains **10 real audio recordings and 10 real educational
 images**, not generated source media. The source files total about 5.6 MB.
 English is used in both conditions. See the [fixed protocol](../../docs/pilot_protocol.md).
 
-The `manual` condition in the existing scorer means **published human text** in
-this pilot. No new human participant was timed. The audio baseline is also the
-reference transcript: its perfect scores are a reference ceiling by construction.
-Ratings are provisional judgments by the Codex assistant, with per-fact notes;
-they are not independent human annotations.
+Here `manual` means **published human text**, not a timed writing session.
+The published transcript is the WER reference, so its WER is zero. Its fact
+score can be below 100% because reviewers compare it with the list of facts.
+
+The [two-reviewer analysis](../../docs/review.md) uses only the two full CSV
+exports below. The original provisional Codex ratings are kept separately to
+reproduce the archival pilot; they do not enter the reviewers' Q or κ.
 
 ## Files
 
@@ -25,8 +27,9 @@ they are not independent human annotations.
 | `environment_repair.json` | Timestamped decision to fix PyAV compatibility and repeat the complete set once. |
 | `setup_failure_01/` | Earlier missing-vocabulary setup error; zero per-material attempts. |
 | `ai_run/run_metadata.json` | Exact model revisions, weight hashes, settings, versions and loading times. |
-| `ratings.jsonl` | 0/1 rating and explanation for every fact/condition; output hashes prevent mismatch. |
-| `annotations.jsonl` | Forty paired rows consumed by the existing benchmark. |
+| [rater_1.csv](rater_1.csv), [rater_2.csv](rater_2.csv) | Each contains 114 fact scores and 40 critical flags. Match by ID, not row order. |
+| `ratings.jsonl` | Original binary ratings and explanations, linked to output hashes. |
+| `annotations.jsonl` | Forty rows for the original benchmark. |
 
 ## Sources and rights
 
@@ -66,8 +69,8 @@ From the repository root:
 python reproduce.py
 ```
 
-This checks the source hashes, rebuilds the annotations and writes the
-[tables](../../results/pilot/) and [plot](../../reports/figures/pilot_quality.png).
+This checks the source hashes and rebuilds the [two-reviewer results](../../results/review/)
+and the [original pilot](../../results/pilot/) separately.
 To score the existing annotations alone, use `python src/benchmark.py --config configs/pilot.json`.
 To restore missing media, use `python src/download.py materials`.
 

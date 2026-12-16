@@ -151,6 +151,10 @@ require measured finite nonnegative times.
 The media manifest, locked facts, published outputs, model journal and provisional
 assistant fact ratings have separate provenance. Output hashes bind ratings to
 the exact text. `build_pilot_dataset.py` verifies those links before invoking
-`benchmark.py`. The audio published baseline is a reference ceiling; its scores
-cannot substitute for independent human performance. See the
-[fixed protocol](pilot_protocol.md) for the study limitations.
+`benchmark.py`. The published transcript is the WER reference, not a measure
+of independent human performance. See the [fixed protocol](pilot_protocol.md).
+
+The [repeat review](review.md) scores both texts using the same facts. For each
+text, Q is the mean of the two reviewers' percentages after applying the strict
+or partial rule. The group mean weights each material equally. Critical flags
+remain separate, and agreement is calculated from the paired responses.

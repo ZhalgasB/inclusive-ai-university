@@ -1,4 +1,4 @@
-scale,n,agreement_pct,kappa
-strict,114,79.824561,0.134653
-partial,114,79.824561,0.134653
-critical,40,100.0,
+scale,n,agreement_pct,expected_pct,kappa
+strict,114,75.438596,50.200062,0.506799
+partial,114,71.929825,41.089566,0.523511
+critical,40,82.5,68.0,0.453125
