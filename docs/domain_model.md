@@ -18,7 +18,7 @@ This document describes the offline scorer and the separate timing exercise. The
 | Analysis | [`process_data.py`](../src/process_data.py) excludes warm-up, retains measured failures and outliers, and exports statistics and bootstrap intervals. |
 | Presentation | [`visualize.py`](../src/visualize.py) exports PDF/PNG figures. The [executed notebook](../notebooks/01_data_analysis.ipynb) reproduces analysis and displays its outputs. |
 
-The content-scoring path is: saved annotations → validation → quality metrics in `results/`.
+The content-scoring path is: saved annotations → validation → quality metrics in `results/smoke_test/`.
 
 The timing path is: replicated synthetic batches → timed evaluator → `data/raw/load_run.jsonl` → `data/processed/` → figures and Notebook outputs. Replication preserves manual/AI pairs and gives copies unique identifiers. Copies are workload, not new research observations.
 
