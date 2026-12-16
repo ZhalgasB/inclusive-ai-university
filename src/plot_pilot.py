@@ -57,7 +57,7 @@ def save_plot(pairs, path, mode=None):
         fig.supxlabel(f"{label}: key facts preserved per item, Q (%)", fontsize=13, y=0.04)
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
-        fig.savefig(path, dpi=300)
+        fig.savefig(path, dpi=300, metadata={"Software": None})
     finally:
         plt.close(fig)
 
