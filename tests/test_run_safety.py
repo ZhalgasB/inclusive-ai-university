@@ -82,8 +82,9 @@ class InputTests(unittest.TestCase):
         source.write_text('{}\n{"truncated":')
         with self.assertRaisesRegex(ValueError, "line 2"):
             run(config)
-        self.assertFalse((self.folder / "results/summary.csv").exists())
-        self.assertTrue((self.folder / "results/summary.csv.stale").exists())
+        output = self.folder / settings["output_dir"]
+        self.assertFalse((output / "summary.csv").exists())
+        self.assertTrue((output / "summary.csv.stale").exists())
 
     def test_incomplete_log_and_empty_plot(self):
         rows = (ROOT / "data/raw/load_run.jsonl").read_text().splitlines()
