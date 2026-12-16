@@ -1,6 +1,6 @@
 > Historical report of the synthetic-workload evaluator timing experiment. The later real-media archival pilot is documented separately in [real_media_pilot.md](real_media_pilot.md). Its limitations and results do not replace or alter the saved timing run below.
 
-# TASK 3 — Research Results, Data Analysis and Scientific Visualization
+# Task 3: Research results, data analysis and visualization
 
 **Project:** Integration of AI Tools into the Inclusive Ecosystem of a Modern University: Barriers and Opportunities for Students with Visual and Hearing Impairments  
 **Authors:** Bissenbai Zhalgas, Zhussip Nurdaulet  
@@ -111,31 +111,26 @@ Both figures have explicit units and zero-based latency scales. PNG files are 25
 
 | Task | Condition / intended role | Attempts | Q: Mean ± SD (%) | Pooled WER (%) | Critical errors (%) | Output failures (%) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Audio | Manual — baseline fixture | 2 | 100.00 ± 0.00 | 5.88 | 0 | 0 |
-| Audio | AI — proposed-condition fixture | 2 | 75.00 ± 35.36 | 5.88 | 50 | 0 |
-| Image | Manual — baseline fixture | 2 | 83.33 ± 23.57 | N/A | 0 | 0 |
-| Image | AI — proposed-condition fixture | 2 | 25.00 ± 35.36 | N/A | 0 | 50 |
+| Audio | Manual baseline fixture | 2 | 100.00 ± 0.00 | 5.88 | 0 | 0 |
+| Audio | AI model fixture | 2 | 75.00 ± 35.36 | 5.88 | 50 | 0 |
+| Image | Manual baseline fixture | 2 | 83.33 ± 23.57 | N/A | 0 | 0 |
+| Image | AI model fixture | 2 | 25.00 ± 35.36 | N/A | 0 | 50 |
 
 Q is Mean ± sample SD, including failed outputs with zero scores. WER pools word-edit counts across successful audio outputs. Each group contains only two synthetic attempts. A content-output failure and an exception during execution of the scorer are different events.
 
-A genuine Baseline/Proposed research comparison remains outstanding. The planned pilot uses ten audio clips and ten images, each processed under both preparation conditions, with independent references and retained failures. The load sizes in Table 1 cannot substitute for that comparison. Submission of only the technical benchmark as the final research scope requires agreement with the course instructor.
+At the time of this timing exercise the media experiment was still planned.
+The later [archival pilot](real_media_pilot.md) uses published texts as the
+baseline. We did not time a manual writing session.
 
 ### 4.7 Reproducibility and validation
 
-The repository separates source code, configurations, sample/raw/processed data, figures and the executed Notebook. The image pins Python 3.12.15 through its base-image digest; Python package versions and hashes are fixed in `requirements.txt`.
-
-The analysis Notebook has seven code cells executed in order, saved tables, two embedded figures and a final `All checks passed` output. The prepared submission removes nonstandard `jetTransient` output fields while preserving these results. The domain model belongs at `docs/domain_model.md` so its relative links resolve correctly.
+The [notebook at the audited revision](https://github.com/ZhalgasB/inclusive-ai-university/blob/4d9239c71f97be4436898a93bc953d90f32cdef7/notebooks/01_data_analysis.ipynb) had seven code cells and two timing figures. The [current notebook](../notebooks/01_data_analysis.ipynb) includes this analysis after the media study.
 
 During the final audit, **44 automated tests passed** on an isolated checkout of the cited code revision. Tests cover scoring, validation, warm-up, error retention, workload pairing, bootstrap repeatability, data consistency and figure export. This audit used a local Python verification environment; a fresh Docker image build was not repeated during the audit.
 
-From the repository root, after building the Docker image:
-
-```bash
-docker run --rm -v "$(pwd):/app" inclusive-ai-university python -m unittest discover -s tests -v
-docker run --rm -v "$(pwd):/app" inclusive-ai-university jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=120 notebooks/01_data_analysis.ipynb
-```
-
-The Notebook regenerates statistics and figures from saved logs. Its SHA-256 check confirms that the raw source remains unchanged. Numerical results can be reproduced from the same saved data and pinned environment. Newly measured timings will vary; regenerated PDF metadata can also differ.
+See the [current run commands](../README.md#run-the-study) for Docker and local
+execution. The notebook reads the saved log, checks its SHA-256 value and
+exports fresh figures in a temporary directory. New timings will vary.
 
 ### 4.8 Limitations and conclusion
 

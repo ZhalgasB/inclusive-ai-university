@@ -2,15 +2,20 @@
 
 import argparse
 import hashlib
-import json
 from pathlib import Path
 import urllib.request
+
+from data_io import read_json, sha256
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def materials():
-    records = json.loads((ROOT / "data/pilot/materials.json").read_text())
+    path = ROOT / "data/pilot/materials.json"
+    lock = read_json(ROOT / "data/pilot/reference_lock.json")
+    if sha256(path) != lock["files"]["data/pilot/materials.json"]:
+        raise ValueError("The media manifest differs from the reference lock.")
+    records = read_json(path)
     for row in records:
         path = ROOT / row["material_path"]
         if path.exists():
@@ -30,7 +35,7 @@ def materials():
 
 def models(directory):
     from huggingface_hub import snapshot_download
-    config = json.loads((ROOT / "configs/pilot_models.json").read_text())
+    config = read_json(ROOT / "configs/pilot_models.json")
     names = {
         "audio": ["config.json", "model.bin", "tokenizer.json", "vocabulary.*"],
         "image": ["config.json", "preprocessor_config.json", "pytorch_model.bin",
@@ -47,7 +52,10 @@ if __name__ == "__main__":
     parser.add_argument("target", choices=["materials", "models"])
     parser.add_argument("--directory", type=Path, default=ROOT / "models/pilot")
     args = parser.parse_args()
-    if args.target == "materials":
-        materials()
-    else:
-        models(args.directory)
+    try:
+        if args.target == "materials":
+            materials()
+        else:
+            models(args.directory)
+    except (ImportError, OSError, ValueError, KeyError, TypeError) as error:
+        parser.exit(1, f"Download error: {error}\n")

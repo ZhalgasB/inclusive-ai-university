@@ -30,7 +30,10 @@ Keep critical flags separate. No disagreement is replaced by a consensus vote.
 
 Agreement uses paired IDs and unweighted Cohen's κ. Strict uses two categories,
 partial uses three, and the critical check uses one pair of flags per text.
-A blank κ means expected agreement was 100%.
+A blank κ means expected agreement was 100%. If both files have identical
+answers, the program warns us to check the files and still calculates the scores.
+A failed review moves its tables and plots to names ending in `.stale`. The
+original responses stay in place. Correct the input problem and run again.
 
 ## Optional new review
 

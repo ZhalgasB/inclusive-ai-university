@@ -1,4 +1,4 @@
-"""Collect offline scoring timings for synthetic input sizes; never call an AI API."""
+"""Time the scorer on several sizes of the synthetic dataset."""
 
 import argparse
 from copy import deepcopy
@@ -6,7 +6,10 @@ import json
 from pathlib import Path
 import random
 
+import yaml
+
 from benchmark import evaluate, validate_rows
+from collector import collect, load_settings, summarize, write_log
 
 
 def build_workload(base_rows, size):
@@ -41,33 +44,17 @@ def workload_order(settings, base_size):
 
 
 def run(config_path, log_override=None):
-    # These are existing Docker dependencies. The timing implementation is reused.
-    import yaml
-    from collector import collect, summarize, validate_settings
-
-    config_path = Path(config_path).resolve()
-    settings = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-    validate_settings(settings)
-    root = config_path.parent.parent
-    benchmark_path = (root / settings["benchmark_config"]).resolve()
-    benchmark_config = json.loads(benchmark_path.read_text(encoding="utf-8"))
+    settings, benchmark_config, base_rows, log_path = load_settings(config_path, log_override)
     if benchmark_config.get("dataset_type") != "synthetic_smoke_test":
-        raise ValueError("Load replication is allowed only for synthetic_smoke_test data.")
-    data_path = benchmark_path.parent.parent / benchmark_config["data_path"]
-    base_rows = [json.loads(line) for line in data_path.read_text(encoding="utf-8").splitlines()
-                 if line.strip()]
+        raise ValueError("Only the synthetic sample can be repeated for load testing.")
     validate_rows(base_rows)
     order = workload_order(settings, len(base_rows))
-
-    log_path = (root / (log_override or settings["log_path"])).resolve()
     if log_path.exists():
         raise FileExistsError(
             f"Log already exists: {log_path}. Keep it; use --log-path with a new filename."
         )
-    log_path.parent.mkdir(parents=True, exist_ok=True)
 
-    # Build all inputs before timing. No parsing, copying, printing or writing
-    # happens inside the target's measured interval.
+    # Keep copying outside the timed calls.
     workloads = [(size, build_workload(base_rows, size)) for size in order]
     all_records, summaries = [], []
     for size, rows in workloads:
@@ -81,18 +68,14 @@ def run(config_path, log_override=None):
         summaries.append(summary)
         all_records.extend(records)
 
-    # Exclusive creation prevents accidentally replacing an earlier experiment.
-    with log_path.open("x", encoding="utf-8") as stream:
-        for record in all_records:
-            stream.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
+    write_log(log_path, all_records)
     return summaries, log_path
 
 
 def main():
-    import yaml
-
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=Path(__file__).resolve().parents[1] / "configs/load.yaml")
+    default = Path(__file__).resolve().parents[1] / "configs/load.yaml"
+    parser.add_argument("--config", type=Path, default=default)
     parser.add_argument("--log-path", help="Optional new filename, relative to the project root.")
     args = parser.parse_args()
     try:
@@ -101,9 +84,7 @@ def main():
         parser.exit(1, f"Load collection error: {exc}\n")
     print(json.dumps(summaries, indent=2, allow_nan=False))
     print(f"JSONL log: {log_path}")
-    print("One invocation evaluates the entire input batch; duration_ms is per batch.")
-    print("Replicated sample rows are synthetic workload, not new research observations.")
-    print("Run order was shuffled with a fixed seed; this does not remove all environment noise.")
+    print("duration_ms measures one call on the full synthetic batch.")
     if any(row["failed_runs"] or row["warmup_errors"] for row in summaries):
         parser.exit(1, "Execution errors were recorded; retain them and inspect the log.\n")
 

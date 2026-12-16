@@ -1,6 +1,7 @@
 # Domain Model and Mathematical Definition of Metrics
 
-**Project:** Integration of AI Tools into the Inclusive Ecosystem of a Modern University: Barriers and Opportunities for Students with Visual and Hearing Impairments  
+**Project:** Inclusive AI at university: checking transcripts and image captions
+
 **Authors:** Bissenbai Zhalgas, Zhussip Nurdaulet
 
 This document describes the offline scorer and the separate timing exercise. The [model runner](../src/run_pilot_models.py) performs inference before scoring.
@@ -36,7 +37,7 @@ The timing path is: replicated synthetic batches → timed evaluator → `data/r
 | $t_{b,r}$ | Scalar | Duration of call $r$ at size $b$, in milliseconds. |
 | $\mathbf{t}_b$ | Vector | Successful call durations for one run and size. |
 | $q_p$ | Scalar | Quantile at probability $p\in[0,1]$. |
-| $B$ | Integer | Number of bootstrap resamples; currently 2,000, with seed 42. |
+| $B$ | Integer | Bootstrap draws: 2,000 for timings and 100,000 for mean Q. Both use seed 42. |
 
 ## 3. Content-quality metrics
 
@@ -139,7 +140,7 @@ The planned research baseline is manual preparation without AI; the experimental
 
 The completed runtime benchmark compares **input volumes for one evaluator implementation**. Its timings are measured, while its content is synthetic. Sizes 8, 40 and 80 are not competing algorithms or additional independent research materials. A real manual-versus-AI study and its hypothesis evaluation remain separate work.
 
-## Real-media archival extension (18 November 2026)
+### Real-media archival extension (18 November 2026)
 
 The [archival pilot](../reports/real_media_pilot.md) retains the same Q/WER formulas
 and adds a distinct `archival_pilot` dataset type. Only published `manual` rows
@@ -154,7 +155,31 @@ the exact text. `build_pilot_dataset.py` verifies those links before invoking
 `benchmark.py`. The published transcript is the WER reference, not a measure
 of independent human performance. See the [fixed protocol](pilot_protocol.md).
 
+## 6. Two-reviewer scores
+
 The [repeat review](review.md) scores both texts using the same facts. For each
 text, Q is the mean of the two reviewers' percentages after applying the strict
 or partial rule. The group mean weights each material equally. Critical flags
 remain separate, and agreement is calculated from the paired responses.
+
+For observed agreement $p_o$ and agreement expected from the two score
+distributions $p_e$, unweighted Cohen's kappa is
+
+$$
+p_e = \sum_c p_{1,c} p_{2,c}, \qquad
+\kappa = \frac{p_o-p_e}{1-p_e}.
+$$
+
+Here $p_{r,c}$ is the share of responses in category $c$ for reviewer $r$.
+When $p_e=1$, κ is undefined. We calculate it separately for complete facts,
+three-level scores and critical flags.
+
+For images we count published wins $a$ and model wins $b$. We exclude ties.
+Under equal chances of winning, the exact two-sided sign test uses
+
+$$
+n=a+b, \qquad p=\min\left(1,2\sum_{k=0}^{\min(a,b)}\binom{n}{k}2^{-n}\right).
+$$
+
+With no non-tied pairs, the test has no result. For leave-one-out analysis,
+we drop each material once and average the remaining nine model scores.

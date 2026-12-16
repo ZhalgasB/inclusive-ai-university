@@ -50,3 +50,6 @@ tmp/
 # Temporary experiment runs
 /results/runs/
 /review/
+
+# Exports from a failed run
+*.stale

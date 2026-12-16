@@ -7,10 +7,19 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+from data_io import guard_outputs
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def plot_pairs(rows):
+    expected = {(track, f"{track}_{i:02}") for track in ("audio", "image") for i in range(1, 11)}
+    if len(rows) != len(expected) or {(r["track"], r["item_id"]) for r in rows} != expected:
+        raise ValueError("Expected one pair for each of the 20 materials.")
+    for row in rows:
+        for field in ("published_quality_pct", "ai_quality_pct"):
+            if not 0 <= float(row[field]) <= 100:
+                raise ValueError(f"Invalid {field} for {row['item_id']}")
     fig, axes = plt.subplots(1, 2, figsize=(10, 5.7), sharex=True)
     panels = [
         ("audio", "Audio", "Reference transcript", "Whisper base.en"),
@@ -47,14 +56,21 @@ def save_plot(pairs, path, mode=None):
         label = "Strict scoring" if mode == "strict" else "Partial credit"
         fig.supxlabel(f"{label}: key facts preserved per item, Q (%)", fontsize=13, y=0.04)
     path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=300)
-    plt.close(fig)
+    try:
+        fig.savefig(path, dpi=300)
+    finally:
+        plt.close(fig)
 
 
 def main():
-    with (ROOT / "results/pilot/paired_comparison.csv").open(newline="", encoding="utf-8") as stream:
-        save_plot(list(csv.DictReader(stream)), ROOT / "reports/figures/pilot_quality.png")
+    output = ROOT / "reports/figures/pilot_quality.png"
+    with guard_outputs(output.parent, [output.name]):
+        with (ROOT / "results/pilot/paired_comparison.csv").open(newline="", encoding="utf-8") as stream:
+            save_plot(list(csv.DictReader(stream, strict=True)), output)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError, TypeError, KeyError, csv.Error) as error:
+        raise SystemExit(f"Plot error: {error}")

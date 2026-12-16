@@ -1,6 +1,7 @@
 """Plot processed offline-scoring timings; export vector PDF and 300-DPI PNG."""
 
 import argparse
+import csv
 from pathlib import Path
 
 import matplotlib
@@ -12,14 +13,16 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 
+from data_io import guard_outputs
+from process_data import CI_METHOD, GROUP_COLUMNS as KEYS
+
 
 ROOT = Path(__file__).resolve().parents[1]
-KEYS = ["run_id", "operation", "dataset_type", "input_records"]
 PERCENTILES = (50, 95, 99)
-CI_METHOD = "within-run IID percentile bootstrap; latency conditional on success"
+EXPORTS = ("fig1_latency_vs_load.pdf", "fig1_latency_vs_load.png",
+           "fig2_distribution_boxplot.pdf", "fig2_distribution_boxplot.png")
 
 
-# 1. Guard against plotting stale summaries, mixed runs or filtered-out outliers.
 def validate_inputs(summary, measurements):
     required_summary = set(KEYS + [
         "attempts", "successful_runs", "failed_runs", "execution_failure_rate_pct",
@@ -61,7 +64,7 @@ def validate_inputs(summary, measurements):
     if not summary["ci_method"].eq(CI_METHOD).all():
         raise ValueError("The CI method must match the current process_data.py protocol.")
     for name in ("bootstrap_resamples", "bootstrap_seed"):
-        if summary[name].nunique() != 1:
+        if summary[name].isna().any() or summary[name].nunique() != 1:
             raise ValueError("Use a common bootstrap protocol for all plotted loads.")
 
     expected_keys = set(summary[KEYS].itertuples(index=False, name=None))
@@ -71,37 +74,46 @@ def validate_inputs(summary, measurements):
     grouped = measurements.groupby(KEYS, sort=False)
     for row in summary.to_dict("records"):
         group = grouped.get_group(tuple(row[key] for key in KEYS))
-        successful = group.loc[group["status"].eq("success"), "duration_ms"].to_numpy()
-        failed = int(group["status"].eq("error").sum())
-        if (row["attempts"] != len(group) or row["successful_runs"] != len(successful)
-                or row["failed_runs"] != failed
-                or not np.isclose(row["execution_failure_rate_pct"], 100 * failed / len(group))):
-            raise ValueError("Attempt/error counts differ between the CSV files.")
-        if len(successful) < 2:
-            raise ValueError("Each load needs at least two successes for the plotted CI; retain and report failures.")
-        for percentile in (25, 50, 75, 95, 99):
-            point = float(row[f"p{percentile}_success_ms"])
-            actual = np.quantile(successful, percentile / 100, method="linear")
-            if not np.isfinite(point) or not np.isclose(point, actual, rtol=1e-8, atol=1e-10):
-                raise ValueError("Percentiles differ from the measured data; regenerate the summary.")
-        for percentile in PERCENTILES:
-            low = float(row[f"p{percentile}_success_ms_ci95_low"])
-            high = float(row[f"p{percentile}_success_ms_ci95_high"])
-            if not np.isfinite([low, high]).all() or not 0 <= low <= high:
-                raise ValueError("CI bounds must be finite, nonnegative and correctly ordered.")
+        validate_group(row, group)
     return summary.sort_values("input_records").reset_index(drop=True), measurements
 
 
+def validate_group(row, group):
+    successful = group.loc[group["status"].eq("success"), "duration_ms"].to_numpy()
+    failed = int(group["status"].eq("error").sum())
+    counts = row["attempts"], row["successful_runs"], row["failed_runs"]
+    rate_matches = np.isclose(row["execution_failure_rate_pct"], 100 * failed / len(group))
+    if counts != (len(group), len(successful), failed) or not rate_matches:
+        raise ValueError("Attempt/error counts differ between the CSV files.")
+    if len(successful) < 2:
+        raise ValueError("Each load needs at least two successes to plot the CI.")
+    for percentile in (25, 50, 75, 95, 99):
+        point = float(row[f"p{percentile}_success_ms"])
+        actual = np.quantile(successful, percentile / 100, method="linear")
+        if not np.isfinite(point) or not np.isclose(point, actual, rtol=1e-8, atol=1e-10):
+            raise ValueError("Percentiles differ from the measured data; regenerate the summary.")
+    for percentile in PERCENTILES:
+        low = float(row[f"p{percentile}_success_ms_ci95_low"])
+        high = float(row[f"p{percentile}_success_ms_ci95_high"])
+        if not np.isfinite([low, high]).all() or not 0 <= low <= high:
+            raise ValueError("CI bounds must be finite, nonnegative and correctly ordered.")
+
+
+def read_table(path):
+    # Pandas silently renames duplicate headers, which can hide a bad export.
+    with Path(path).open(encoding="utf-8-sig", newline="") as stream:
+        header = next(csv.reader(stream), [])
+    if not header or len(set(header)) != len(header):
+        raise ValueError(f"{path}: empty or duplicate CSV header.")
+    return pd.read_csv(path, dtype={"run_id": str})
+
+
 def load_inputs(summary_path, measurements_path):
-    summary = pd.read_csv(summary_path, dtype={"run_id": str})
-    measurements = pd.read_csv(measurements_path, dtype={"run_id": str})
-    return validate_inputs(summary, measurements)
+    return validate_inputs(read_table(summary_path), read_table(measurements_path))
 
 
-# 2. Use stored confidence bounds; do not bootstrap already aggregated points.
 def draw_ci(ax, x, lower, upper, color, cap_width, gid):
-    # Drawing endpoints directly also handles a percentile CI that does not
-    # contain the point estimate (negative errorbar distances would be invalid).
+    # A percentile interval may exclude its point estimate.
     bars = ax.vlines(x, lower, upper, color=color, linewidth=1.3, zorder=4)
     bars.set_gid(gid)
     ax.hlines(lower, x - cap_width, x + cap_width, color=color, linewidth=1.3, zorder=4)
@@ -143,15 +155,21 @@ def make_figures(summary, measurements):
         "pdf.fonttype": 42, "ps.fonttype": 42,
     })
     colors = sns.color_palette("colorblind", 3)
-    sizes = summary["input_records"].to_numpy(dtype=float)
+    return {
+        "fig1_latency_vs_load": latency_plot(summary, colors),
+        "fig2_distribution_boxplot": distribution_plot(summary, measurements, colors),
+    }
 
-    # Figure 1: workload-dependent latency with CI and a separate spread band.
+
+def latency_plot(summary, colors):
+    sizes = summary["input_records"].to_numpy(dtype=float)
     first, ax = prepare_axes("Offline scoring latency vs input size")
     ax.fill_between(sizes, summary["p25_success_ms"].to_numpy(),
                     summary["p75_success_ms"].to_numpy(), color="0.65", alpha=0.25,
                     label="p25–p75 (spread)", zorder=1)
     cap_width = min(np.diff(sizes)) * 0.035
-    for percentile, color, marker, linestyle in zip(PERCENTILES, colors, ("o", "s", "^"), ("-", "--", ":")):
+    styles = zip(PERCENTILES, colors, ("o", "s", "^"), ("-", "--", ":"))
+    for percentile, color, marker, linestyle in styles:
         name = f"p{percentile}_success_ms"
         ax.plot(sizes, summary[name].to_numpy(), label=f"p{percentile}", color=color,
                 marker=marker, linestyle=linestyle, linewidth=1.8, markersize=6, zorder=5)
@@ -161,13 +179,18 @@ def make_figures(summary, measurements):
     ax.set_xlim(0, sizes.max() * 1.08)
     ax.set_ylim(bottom=0)
     ax.legend(loc="upper left", frameon=True)
-    add_caption(first, summary, "Capped bars: 95% CI for each percentile. Grey band: p25–p75, not a confidence interval.")
+    add_caption(first, summary,
+                "Capped bars: 95% CI for each percentile. Grey band: p25–p75, not a confidence interval.")
 
-    # Figure 2: all successful durations, including every IQR-flagged observation.
+    return first
+
+
+def distribution_plot(summary, measurements, colors):
+    sizes = summary["input_records"].to_numpy(dtype=float)
     second, ax = prepare_axes("Latency distribution by input size")
-    datasets = [measurements.loc[
-        measurements["run_id"].eq(row.run_id) & measurements["status"].eq("success"),
-        "duration_ms"].to_numpy() for row in summary.itertuples()]
+    successful = measurements[measurements["status"] == "success"]
+    by_size = successful.groupby("input_records")["duration_ms"]
+    datasets = [by_size.get_group(size).to_numpy() for size in sizes]
     positions = np.arange(1, len(summary) + 1, dtype=float)
     boxes = ax.boxplot(datasets, positions=positions, widths=0.48, whis=1.5,
                        patch_artist=True, showfliers=True,
@@ -188,13 +211,14 @@ def make_figures(summary, measurements):
     ax.legend(handles=[
         Patch(facecolor="0.8", edgecolor="black", label="Box: p25–p75; line: median"),
         Line2D([], [], color="black", marker="D", linestyle="-", label="Right-hand bar: median 95% CI"),
-        Line2D([], [], color="0.25", marker="o", markerfacecolor="none", linestyle="none", label="IQR outliers (retained)"),
+        Line2D([], [], color="0.25", marker="o", markerfacecolor="none", linestyle="none",
+               label="IQR outliers (retained)"),
     ], loc="upper left", frameon=True)
-    add_caption(second, summary, "Whiskers: most extreme observations within 1.5 × IQR of the box. All outliers are shown.")
-    return {"fig1_latency_vs_load": first, "fig2_distribution_boxplot": second}
+    add_caption(second, summary,
+                "Whiskers: most extreme observations within 1.5 × IQR of the box. All outliers are shown.")
+    return second
 
 
-# 3. PDF contains vector artists; PNG stores explicit 300-DPI resolution.
 def export_figures(figures, output_dir):
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -215,20 +239,21 @@ def main():
     args = parser.parse_args()
     figures = {}
     try:
-        summary, measurements = load_inputs(args.summary, args.measurements)
-        figures = make_figures(summary, measurements)
-        paths = export_figures(figures, args.output_dir)
+        with guard_outputs(args.output_dir, EXPORTS):
+            summary = read_table(args.summary)
+            measurements = read_table(args.measurements)
+            figures = make_figures(summary, measurements)
+            paths = export_figures(figures, args.output_dir)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         parser.exit(1, f"Visualization error: {exc}\n")
     finally:
         for figure in figures.values():
             plt.close(figure)
-    print("Input sizes (records):", ", ".join(str(int(n)) for n in summary["input_records"]))
+    print("Input sizes (records):", ", ".join(str(int(n)) for n in sorted(summary["input_records"])))
     print("Execution errors retained in counts:", int(summary["failed_runs"].sum()))
     for path in paths:
         print(f"Saved: {path.resolve()}")
     print("PDF: vector. PNG: 300 DPI. Confidence intervals are read from metrics_summary.csv.")
-    print("Plots describe offline scoring under synthetic input loads, not AI/manual quality.")
 
 
 if __name__ == "__main__":

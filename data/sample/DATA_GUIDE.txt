@@ -1,4 +1,4 @@
-SYNTHETIC SAMPLE — FOR PIPELINE TESTING ONLY
+Synthetic examples for testing the scorer
 
 All eight records, including times and annotations, are invented examples.
 No actual model or participant produced these outputs. There are no underlying
@@ -43,12 +43,8 @@ Audio WER (both conditions): 1 error / 17 words * 100 = 5.882353%.
 AI audio critical-error rate=50%; AI image failure rate=50%.
 These intentional failures exercise the checks; the script should still finish.
 
-For the real pilot, collect and preserve the original permitted materials,
-separate reference annotations, manual baseline outputs, raw AI outputs,
-prompts, model/version, date and measured preparation times. Include every
-attempt, including failures. Agree on critical-error criteria before rating.
-Use a new data file and set dataset_type to research only for actual study data.
-Passing the demo does not test an external AI tool or confirm the hypothesis.
+For the later media study, see data/pilot/README.md and docs/review.md.
+The eight examples here are unchanged and remain separate from that study.
 
 Configuration and launch
 Paths inside configs/config.json are relative to the repository root.
@@ -61,6 +57,5 @@ Metadata records SHA-256 hashes of the input, configuration and scoring script.
 With identical files and Python version, rescoring is deterministic; generation
 through a mutable online model is outside this reproducibility guarantee.
 
-Update README references from configs/config.yaml to configs/config.json.
 This fixture and scoring code are intended to be included under the project's
 chosen code license. External research data keep their original license terms.

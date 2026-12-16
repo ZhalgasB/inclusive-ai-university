@@ -9,8 +9,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from data_io import guard_outputs
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+CI_METHOD = "within-run IID percentile bootstrap; latency conditional on success"
 GROUP_COLUMNS = ["run_id", "operation", "dataset_type", "input_records"]
 REQUIRED_FIELDS = {
     "run_id", "iteration", "phase", "started_at_utc", "operation",
@@ -18,7 +21,6 @@ REQUIRED_FIELDS = {
 }
 
 
-# 1. Validate original JSON values before Pandas can convert their types.
 def load_logs(path):
     records = []
     seen = set()
@@ -38,7 +40,13 @@ def load_logs(path):
             records.append(row)
     if not records:
         raise ValueError("The log contains no records.")
-    return pd.DataFrame(records)
+    data = pd.DataFrame(records)
+    for run_id, group in data.groupby("run_id"):
+        if group["iteration"].max() != len(group):
+            raise ValueError(f"Missing iterations in run {run_id}.")
+        if len(group[GROUP_COLUMNS].drop_duplicates()) != 1:
+            raise ValueError(f"Workload changed during run {run_id}.")
+    return data
 
 
 def validate_record(row):
@@ -75,7 +83,6 @@ def validate_record(row):
             raise ValueError("error.message must be a string.")
 
 
-# 2. Remove warm-up from analysis only. Keep the source file unchanged.
 def prepare_measurements(raw):
     measured = raw.loc[raw["phase"].ne("warmup")].copy()
     if measured.empty:
@@ -84,8 +91,7 @@ def prepare_measurements(raw):
     measured["phase"] = measured["phase"].replace({"measurement": "benchmark"})
     measured["is_failed"] = measured["status"].eq("error")
 
-    # 3. IQR flags apply to successful calls within each run and workload.
-    # Missing means not evaluated (failed call or fewer than four successes).
+    # No IQR test for failed calls or groups with fewer than four successes.
     measured["is_latency_outlier"] = pd.Series(pd.NA, index=measured.index, dtype="boolean")
     measured["iqr_lower_ms"] = float("nan")
     measured["iqr_upper_ms"] = float("nan")
@@ -99,10 +105,9 @@ def prepare_measurements(raw):
         measured.loc[group.index, "iqr_lower_ms"] = lower
         measured.loc[group.index, "iqr_upper_ms"] = upper
         measured.loc[group.index, "is_latency_outlier"] = (
-                group["duration_ms"].lt(lower) | group["duration_ms"].gt(upper)
+            ~group["duration_ms"].between(lower, upper)
         )
 
-    # 4. All measured attempts remain in the failure-rate denominator.
     guardrails = measured.groupby(GROUP_COLUMNS, sort=False).agg(
         attempts=("iteration", "size"),
         failed_runs=("is_failed", "sum"),
@@ -111,12 +116,43 @@ def prepare_measurements(raw):
     )
     guardrails["successful_runs"] = guardrails["attempts"] - guardrails["failed_runs"]
     guardrails["execution_failure_rate_pct"] = (
-            100 * guardrails["failed_runs"] / guardrails["attempts"]
+        100 * guardrails["failed_runs"] / guardrails["attempts"]
     )
     return measured, guardrails.reset_index()
 
 
-# 5. Summarize each run separately; do not treat runs as different algorithms.
+def bootstrap_intervals(durations, success, resamples, seed):
+    """Latency uses successes. Goodput includes time spent on failed attempts."""
+    rng = np.random.default_rng(seed)
+    successful = durations[success]
+    n = len(successful)
+    metrics = ["mean_success_ms", "p50_success_ms", "p95_success_ms", "p99_success_ms"]
+    bounds = {}
+    for name in metrics + ["compute_goodput_calls_per_s"]:
+        bounds[f"{name}_ci95_low"] = np.nan
+        bounds[f"{name}_ci95_high"] = np.nan
+
+    estimates = {}
+    if n >= 2:
+        samples = rng.choice(successful, size=(resamples, n), replace=True)
+        estimates["mean_success_ms"] = samples.mean(axis=1)
+        quantiles = np.quantile(samples, [0.50, 0.95, 0.99], axis=1, method="linear")
+        estimates.update(zip(metrics[1:], quantiles))
+        del samples
+    if len(durations) >= 2:
+        indices = rng.integers(0, len(durations), size=(resamples, len(durations)))
+        sampled_ms = durations[indices].sum(axis=1)
+        # A zero-time draw makes the rate undefined. Do not drop it silently.
+        if np.all(sampled_ms > 0):
+            estimates["compute_goodput_calls_per_s"] = 1000 * success[indices].sum(axis=1) / sampled_ms
+
+    for name, values in estimates.items():
+        low, high = np.quantile(values, [0.025, 0.975], method="linear")
+        bounds[f"{name}_ci95_low"] = float(low)
+        bounds[f"{name}_ci95_high"] = float(high)
+    return bounds
+
+
 def summarize_statistics(measured, guardrails, bootstrap_resamples=2000, seed=42):
     if type(bootstrap_resamples) is not int or bootstrap_resamples < 2:
         raise ValueError("bootstrap_resamples must be an integer >= 2.")
@@ -129,9 +165,9 @@ def summarize_statistics(measured, guardrails, bootstrap_resamples=2000, seed=42
         group = group.sort_values("iteration")
         durations = group["duration_ms"].to_numpy(dtype=float)
         success = group["status"].eq("success").to_numpy()
-        successful = durations[success]  # Includes ALL successful outliers.
+        successful = durations[success]
         n_success = len(successful)
-        total_ms = float(durations.sum())  # Includes time spent on failures.
+        total_ms = float(durations.sum())
         summary = dict(zip(GROUP_COLUMNS, key))
         summary.update({
             "total_execution_ms": total_ms,
@@ -146,39 +182,11 @@ def summarize_statistics(measured, guardrails, bootstrap_resamples=2000, seed=42
                 if n_success else np.nan
             )
 
-        # Percentile bootstrap: resample observed attempts WITH replacement.
-        # Latency CI is conditional on success; goodput resamples whole attempts.
-        # These exploratory CIs assume independent, identically distributed calls
-        # within a run. Serial correlation or drift can make them too narrow.
-        rng = np.random.default_rng(seed)
-        bootstrap_values = {}
-        latency_metrics = ["mean_success_ms", "p50_success_ms", "p95_success_ms", "p99_success_ms"]
-        for name in latency_metrics + ["compute_goodput_calls_per_s"]:
-            summary[f"{name}_ci95_low"] = np.nan
-            summary[f"{name}_ci95_high"] = np.nan
-        if n_success >= 2:
-            samples = rng.choice(successful, size=(bootstrap_resamples, n_success), replace=True)
-            bootstrap_values["mean_success_ms"] = samples.mean(axis=1)
-            quantiles = np.quantile(samples, [0.50, 0.95, 0.99], axis=1, method="linear")
-            for name, values in zip(latency_metrics[1:], quantiles):
-                bootstrap_values[name] = values
-            del samples
-        if len(durations) >= 2:
-            indices = rng.integers(0, len(durations), size=(bootstrap_resamples, len(durations)))
-            sampled_ms = durations[indices].sum(axis=1)
-            # Do not silently drop resamples with an undefined zero-time rate.
-            if np.all(sampled_ms > 0):
-                bootstrap_values["compute_goodput_calls_per_s"] = (
-                        1000 * success[indices].sum(axis=1) / sampled_ms
-                )
-        for name, values in bootstrap_values.items():
-            lower, upper = np.quantile(values, [0.025, 0.975], method="linear")
-            summary[f"{name}_ci95_low"] = float(lower)
-            summary[f"{name}_ci95_high"] = float(upper)
+        summary.update(bootstrap_intervals(durations, success, bootstrap_resamples, seed))
         summary.update({
             "bootstrap_resamples": bootstrap_resamples,
             "bootstrap_seed": seed,
-            "ci_method": "within-run IID percentile bootstrap; latency conditional on success",
+            "ci_method": CI_METHOD,
             "quantile_method": "linear",
             "sd_ddof": 1,
         })
@@ -186,29 +194,29 @@ def summarize_statistics(measured, guardrails, bootstrap_resamples=2000, seed=42
     return guardrails.merge(pd.DataFrame(summaries), on=GROUP_COLUMNS, validate="one_to_one")
 
 
-# 6. Save working rows for plots and one summary row per run/workload.
 def analyze_log(input_path, output_dir, bootstrap_resamples=2000, seed=42):
-    raw = load_logs(input_path)
-    measured, guardrails = prepare_measurements(raw)
-    summary = summarize_statistics(measured, guardrails, bootstrap_resamples, seed)
     output_dir = Path(output_dir)
     measurements_path = output_dir / "measurements.csv"
     summary_path = output_dir / "metrics_summary.csv"
     if Path(input_path).resolve() in (measurements_path.resolve(), summary_path.resolve()):
         raise ValueError("The output must not overwrite the input log.")
-    output_dir.mkdir(parents=True, exist_ok=True)
-    exported = measured.copy()
-    exported["error"] = exported["error"].map(
-        lambda error: json.dumps(error, ensure_ascii=False) if error is not None else ""
-    )
-    exported.to_csv(measurements_path, index=False, encoding="utf-8", float_format="%.12g")
-    summary.to_csv(summary_path, index=False, encoding="utf-8", float_format="%.12g")
+    with guard_outputs(output_dir, ("measurements.csv", "metrics_summary.csv")):
+        raw = load_logs(input_path)
+        measured, guardrails = prepare_measurements(raw)
+        summary = summarize_statistics(measured, guardrails, bootstrap_resamples, seed)
+        output_dir.mkdir(parents=True, exist_ok=True)
+        exported = measured.copy()
+        exported["error"] = exported["error"].map(
+            lambda error: json.dumps(error, ensure_ascii=False) if error is not None else ""
+        )
+        exported.to_csv(measurements_path, index=False, encoding="utf-8", float_format="%.12g")
+        summary.to_csv(summary_path, index=False, encoding="utf-8", float_format="%.12g")
     return raw, measured, summary
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, default=PROJECT_ROOT / "data/raw/test_run.jsonl")
+    parser.add_argument("--input", type=Path, default=PROJECT_ROOT / "data/raw/load_run.jsonl")
     parser.add_argument("--output-dir", type=Path, default=PROJECT_ROOT / "data/processed")
     parser.add_argument("--bootstrap-resamples", type=int, default=2000)
     parser.add_argument("--seed", type=int, default=42)
@@ -238,13 +246,7 @@ def main():
     print(f"\nBootstrap: {args.bootstrap_resamples} resamples, seed={args.seed}, 95% CI.")
     print(f"Working measurements: {(args.output_dir / 'measurements.csv').resolve()}")
     print(f"Summary including all CI bounds: {(args.output_dir / 'metrics_summary.csv').resolve()}")
-    print("\nErrors and flagged outliers are retained. The raw file was not modified.")
-    print("IQR flags show unusual durations; they do not establish the cause.")
-    print("Durations measure offline scoring, not AI generation or preparation time.")
-    print("Goodput uses only measured function time, not wall-clock server RPS.")
-    print("CI assumes IID calls within each run; drift/correlation may underestimate uncertainty.")
-    print("With small groups (e.g. 100 calls), p99 and its CI describe a sparsely sampled tail.")
-    print("Blank CSV values mean undefined statistics, not zero. SD uses ddof=1.")
+    print("Failures and outliers are retained. Blank cells mean undefined statistics.")
 
 
 if __name__ == "__main__":

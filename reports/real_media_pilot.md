@@ -5,7 +5,7 @@ and 10 images from one biology textbook (five photos and five diagrams).
 Each source has one published text and one unedited model output.
 [Source files and licenses](../data/pilot/README.md) · [All 40 texts](../results/pilot/outputs.csv)
 
-## Full repeat review
+## Results from the two reviewers
 
 Both reviewers had seen the materials before. They rated all 40 texts again
 in different orders. Only the new answers from [reviewer 1](../data/pilot/rater_1.csv)
@@ -44,8 +44,10 @@ reviewer 2 gave both half credit. The published transcript is the WER reference.
 **Images.** Published captions scored higher on 7 pairs under strict scoring
 (1 loss, 2 ties) and 8 under partial scoring (2 losses). The exploratory
 [two-sided sign tests](../results/review/image_sign_test.csv) exclude ties
-and give p = 0.0703 and p = 0.1094. Neither falls below 0.05. Both reviewers
-flagged four BLIP captions; reviewer 1 flagged another five.
+and give p = 0.0703 and p = 0.1094. Both reviewers flagged the same four BLIP
+captions; reviewer 1 flagged another five. In the [leave-one-out analysis](../results/review/leave_one_out.csv),
+dropping I02 lowers BLIP's strict mean from 8.33% to 3.70%. With ten images,
+one example can change the mean by several percentage points.
 
 ## Original pilot before review
 

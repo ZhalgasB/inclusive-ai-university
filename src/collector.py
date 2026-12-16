@@ -1,4 +1,4 @@
-"""Time offline evaluate(); never measure AI generation or call an API."""
+"""Measure the time of one offline scoring call per iteration."""
 
 import argparse
 from datetime import datetime, timezone
@@ -11,6 +11,7 @@ import uuid
 import yaml
 
 from benchmark import evaluate
+from data_io import read_json, read_jsonl
 
 
 def validate_settings(settings):
@@ -82,7 +83,6 @@ def percentile(values, percent):
 
 def summarize(records):
     """Exclude warm-up explicitly; report failures alongside successful timings."""
-    # Accept earlier logs, but never silently mix different experiment series.
     measured = [r for r in records if r["phase"] in ("benchmark", "measurement")]
     if not measured:
         raise ValueError("No measurement records.")
@@ -108,45 +108,47 @@ def summarize(records):
     }
 
 
-def run(config_path):
+def load_settings(config_path, log_override=None):
     config_path = Path(config_path).resolve()
     settings = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     validate_settings(settings)
-    project_root = config_path.parent.parent  # Configuration lives in configs/.
+    root = config_path.parent.parent
+    benchmark_path = (root / settings["benchmark_config"]).resolve()
+    config = read_json(benchmark_path)
+    data_path = benchmark_path.parent.parent / config["data_path"]
+    log_path = (root / (log_override or settings["log_path"])).resolve()
+    if log_path in (data_path.resolve(), benchmark_path, config_path):
+        raise ValueError("The log would overwrite an input file.")
+    return settings, config, read_jsonl(data_path), log_path
 
-    # Load inputs once, before warm-up and measurement.
-    benchmark_path = (project_root / settings["benchmark_config"]).resolve()
-    benchmark_config = json.loads(benchmark_path.read_text(encoding="utf-8"))
-    benchmark_root = benchmark_path.parent.parent
-    data_path = benchmark_root / benchmark_config["data_path"]
-    rows = [json.loads(line) for line in data_path.read_text(encoding="utf-8").splitlines()
-            if line.strip()]
 
-    # Prepare the destination before measurement; write records only afterwards.
-    log_path = (project_root / settings["log_path"]).resolve()
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    with log_path.open("a", encoding="utf-8") as stream:
-        records = collect(evaluate, rows, benchmark_config, settings)
-        summary = summarize(records)
+def write_log(path, records, *, append=False):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a" if append else "x", encoding="utf-8") as stream:
         for record in records:
             stream.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
 
-    return summary, log_path
+
+def run(config_path, log_override=None):
+    settings, config, rows, log_path = load_settings(config_path, log_override)
+    records = collect(evaluate, rows, config, settings)
+    write_log(log_path, records, append=True)
+    return summarize(records), log_path
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default=str(
         Path(__file__).resolve().parents[1] / "configs/collector.yaml"))
+    parser.add_argument("--log-path", help="Append to a different log, relative to the project root.")
     args = parser.parse_args()
     try:
-        summary, log_path = run(args.config)
+        summary, log_path = run(args.config, args.log_path)
     except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as exc:
         parser.exit(1, f"Collector setup/output error: {exc}\n")
 
     print(json.dumps(summary, indent=2, allow_nan=False))
     print(f"JSONL log: {log_path}")
-    print("Measures repeated offline scoring, not AI generation or new research outputs.")
     if summary["failed_runs"] or summary["warmup_errors"]:
         parser.exit(1, "Target execution errors were recorded; inspect the log.\n")
 

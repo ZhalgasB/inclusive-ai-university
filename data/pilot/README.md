@@ -1,4 +1,4 @@
-# Real media — archival preliminary experiment
+# Real media and saved model runs
 
 This directory contains **10 real audio recordings and 10 real educational
 images**, not generated source media. The source files total about 5.6 MB.
@@ -86,7 +86,12 @@ python src/download.py models --directory models/pilot
 python src/run_pilot_models.py --audio-model-dir models/pilot/audio --image-model-dir models/pilot/image --output-dir results/runs/new
 ```
 
-The runner refuses to overwrite an existing directory. It saves failed attempts
-as well as successful ones. New responses need new ratings tied to their output
-hashes; do not reuse the old judgments blindly or overwrite the published run.
-The committed builder intentionally uses the published `ai_run` and ratings.
+Choose a new output directory for each run. The runner reads device, precision,
+thread counts and prompt settings from [the model config](../../configs/pilot_models.json).
+It saves every attempt and reports successful, failed and unattempted items.
+A setup error or any failed generation returns a nonzero exit code.
+
+The archived [outputs](ai_run/outputs.jsonl) keep their original
+[metadata](ai_run/run_metadata.json). The recorded runner hash refers to the
+[version used for the saved run](https://github.com/ZhalgasB/inclusive-ai-university/blob/314b4659b6aa6012217445dc99ba7f03ad9a2eff/src/run_pilot_models.py).
+A new generation run needs its own review. It never replaces the published run.

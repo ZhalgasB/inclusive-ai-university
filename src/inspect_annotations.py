@@ -1,46 +1,34 @@
-import json
+"""Inspect the eight synthetic examples before running the benchmark."""
+
 from pathlib import Path
 
 import pandas as pd
+
 from benchmark import validate_rows
+from data_io import read_jsonl
 
-# 1. Находим файл с данными.
-project_root = Path(__file__).resolve().parent.parent
-input_file = project_root / "data" / "sample" / "annotations.jsonl"
 
-# 2. Читаем JSONL и проверяем исходные записи.
-with input_file.open(encoding="utf-8") as stream:
-    rows = [json.loads(line) for line in stream if line.strip()]
+def inspect(path):
+    rows = read_jsonl(path)
+    validate_rows(rows)
+    data = pd.DataFrame(rows)
+    columns = ["item_id", "track", "condition", "status", "preparation_time_s", "critical_error"]
+    print(f"Validated {len(rows)} records")
+    print(data[columns].to_string(index=False))
 
-validate_rows(rows)
-print("Проверка структуры: OK")
+    data["failed"] = data["status"].eq("failed")
+    rates = data.groupby(["track", "condition"]).agg(
+        attempts=("item_id", "size"),
+        failure_rate_pct=("failed", "mean"),
+        critical_error_rate_pct=("critical_error", "mean"),
+    )
+    rates[["failure_rate_pct", "critical_error_rate_pct"]] *= 100
+    print("\nRates per group (%)")
+    print(rates.to_string())
 
-# 3. Превращаем проверенные записи в таблицу Pandas.
-df = pd.DataFrame(rows)
-print(f"Всего записей: {len(df)}")
 
-columns = [
-    "item_id",
-    "track",
-    "condition",
-    "status",
-    "preparation_time_s",
-    "critical_error",
-]
-print(df[columns].to_string(index=False))
-
-# 4. Помечаем сбои, сохраняя все строки.
-df["is_failed"] = df["status"].eq("failed")
-
-# 5. Считаем доли ошибок по группам.
-guardrails = df.groupby(["track", "condition"]).agg(
-    attempts=("item_id", "size"),
-    failure_rate_pct=("is_failed", "mean"),
-    critical_error_rate_pct=("critical_error", "mean"),
-)
-
-rate_columns = ["failure_rate_pct", "critical_error_rate_pct"]
-guardrails[rate_columns] = guardrails[rate_columns] * 100
-
-print("\nЧисло попыток и доли ошибок (%):")
-print(guardrails.to_string())
+if __name__ == "__main__":
+    try:
+        inspect(Path(__file__).resolve().parents[1] / "data/sample/annotations.jsonl")
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise SystemExit(f"Annotation error: {error}")
