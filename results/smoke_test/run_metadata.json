@@ -2,7 +2,7 @@
   "dataset_type": "synthetic_smoke_test",
   "python_version": "3.13.15",
   "data_sha256": "ba1fd1011484d49bf1340b6b663a7ff2a6c88f37780cd87b1d7643e381131cbe",
-  "config_sha256": "71cc247fb3b7fcb28fee333c38095d2f7547e2eb97d8c45536b42d8dbf8dbe45",
+  "config_sha256": "a762af550c8220826ea350857810223317c92420f54ab54278af734b65e33902",
   "script_sha256": "498cffc2f64b87c85f91f27f2b6428f4be9eb8098401debdf1be669ecc7bf1c3",
   "wer_normalization": "Unicode words; casefold; punctuation discarded"
 }
